@@ -1,7 +1,6 @@
-{ config, inputs, pkgs, system, unstablePkgs, ... }:
+{ config, inputs, lib, pkgs, system, unstablePkgs, ... }:
 
-let
-in {
+{
   imports = [
     ./modules/zsh.nix
     ./modules/hyprland.nix
@@ -172,8 +171,6 @@ in {
     ".config/mcphub" = { source = ./configs/mcphub; recursive = true; };
     ".config/opencode" = { source = ./configs/opencode; recursive = true; };
     ".config/superfile" = { source = ./configs/superfile; recursive = true; };
-    ".config/caelestia/shell.json" = { source = ./configs/caelestia/shell.json; };
-    ".config/caelestia/shell-tokens.json" = { source = ./configs/caelestia/shell-tokens.json; };
     ".aider.conf.yml" = { source = ./configs/aider/.aider.conf.yml; };
     ".ssh/id_ed25519.pub" = { source = ./configs/ssh/id_ed25519.pub; };
     ".gitconfig" = { source = ./configs/git/.gitconfig; };
@@ -185,6 +182,20 @@ in {
 
     ".local/share/icons/Bibata" = { source = ./configs/cursor; recursive = true; };
   };
+
+  xdg.configFile."caelestia/home-manager/shell.json".source = ./configs/caelestia/shell.json;
+  xdg.configFile."caelestia/home-manager/shell-tokens.json".source = ./configs/caelestia/shell-tokens.json;
+
+  home.activation.caelestiaMutableSettings = lib.hm.dag.entryBetween [ "reloadSystemd" ] [ "linkGeneration" ] (
+    lib.concatMapStringsSep "\n" (name: lib.hm.generators.mkImpureConfigMerger {
+      inherit pkgs;
+      format = "json";
+      empty = "{}";
+      jqOperation = "$dynamic * $static";
+      path = "${config.xdg.configHome}/caelestia/${name}";
+      staticSettings = config.xdg.configFile."caelestia/home-manager/${name}".source;
+    }) [ "shell.json" "shell-tokens.json" ]
+  );
 
   # Home Manager can also manage your environment variables through
   # 'home.sessionVariables'. These will be explicitly sourced when using a

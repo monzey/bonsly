@@ -29,6 +29,14 @@ On gardevoir, Hyprland opens new windows with class `steam_app_<id>` on a dedica
 workspace on DP-1 and follows the game. The host rules live in
 `home-manager/configs/hyprland/hosts/gardevoir.lua`.
 
+## Caelestia configuration
+
+`~/.config/caelestia/shell.json` and `shell-tokens.json` are writable so Caelestia can save
+its settings. At each Home Manager activation, `mkImpureConfigMerger` reapplies the JSON values
+from `home-manager/configs/caelestia/` and the gardevoir idle override. It preserves keys supplied
+only by the writable files. Edit the repository sources for changes to declared values that should
+survive activation.
+
 ## Openvide shortcuts
 
 `Super+Ctrl+Space` opens the Openvide picker for current Steam game workspaces (`steam-<id>`).

@@ -12,7 +12,7 @@
     "x-scheme-handler/slack" = [ "slack.desktop" ];
   };
 
-  home.file.".config/caelestia/shell.json".source = lib.mkForce (
+  xdg.configFile."caelestia/home-manager/shell.json".source = lib.mkForce (
     pkgs.writeText "caelestia-gardevoir-shell.json" (builtins.toJSON (
       lib.recursiveUpdate
         (builtins.fromJSON (builtins.readFile ../configs/caelestia/shell.json))

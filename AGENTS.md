@@ -104,8 +104,8 @@ Identify the actual machine before selecting a host output; see the migration no
   review conflicts/dependencies and build Home Manager afterward. Keep the license and subtree history.
 - Shell dependencies are pinned in `home-manager/flake.lock`; the subtree lock is for standalone
   development. Update lockfiles with Nix commands, not by hand; avoid unrelated input updates.
-- `configs/` files are linked through Home Manager (`xdg.configFile` / `home.file`). Edit their
-  repository sources, not read-only runtime files such as Caelestia's `shell.json` / `shell-tokens.json`.
+- Edit tracked configuration in `configs/`. Home Manager links most files and merges the Caelestia
+  JSON settings into writable files as described in [Desktop](docs/desktop.md#caelestia-configuration).
 - Scripts use `pkgs.writeShellScriptBin` in `home-manager/scripts/`, exported through `home.nix`.
 - Git uses `~/.config/git/hooks`; `commit-msg` removes all `Co-authored-by` trailers.
 
