@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the set and drawer with a stateful Hyprland stub."""
+"""Exercise the gh-dash shortcut with a stateful Hyprland stub."""
 import json
 import os
 from pathlib import Path
@@ -45,8 +45,6 @@ if args[0] == "dispatch":
         else:
             focused["activeWorkspace"] = workspace(field("workspace"))
             focused["specialWorkspace"]["name"] = ""
-elif Path(sys.argv[0]).name == "code":
-    state["code"] = args
 else:
     raise AssertionError(args)
 path.write_text(json.dumps(state))
@@ -62,10 +60,9 @@ def monitors(names):
 
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
-    for name in ("hyprctl", "code"):
-        binary = root / name
-        binary.write_text(STUB)
-        binary.chmod(0o755)
+    binary = root / "hyprctl"
+    binary.write_text(STUB)
+    binary.chmod(0o755)
     state_path = root / "state.json"
     env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}",
                XDG_CACHE_HOME=str(root), HYPR_TEST_STATE=str(state_path))
@@ -73,50 +70,33 @@ with tempfile.TemporaryDirectory() as directory:
     def save(state):
         state_path.write_text(json.dumps(state))
 
-    def run(mode):
-        subprocess.run(["bash", str(SCRIPT), mode], env=env, check=True)
+    def run():
+        subprocess.run(["bash", str(SCRIPT)], env=env, check=True)
         return json.loads(state_path.read_text())
 
     for names in (["DP-6", "DP-7", "DP-5"], ["eDP-1", "DP-6", "DP-7", "DP-5"]):
         save(dict(monitors=monitors(names), clients=[], commands=[], placements={}))
-        state = run("focus")
-        assert state["placements"] == {"9": "DP-7", "name:rg-claude": "DP-5"}
-        assert next(m for m in state["monitors"] if m["focused"])["name"] == "DP-7"
-        assert state["clients"][1]["workspace"]["name"] == "rg-claude"
-        assert state["clients"][1]["argv"][-4:] == ["--directory", os.path.expanduser("~/rg"), "--hold", "claude"]
-        state = run("focus")
-        assert len(state["clients"]) == 2, "Repeated entry must reuse both windows"
-        state = run("claude")
-        assert next(m for m in state["monitors"] if m["focused"])["name"] == "DP-5"
+        state = run()
+        assert state["placements"] == {"9": "DP-7"}
+        focused = next(m for m in state["monitors"] if m["focused"])
+        assert focused["name"] == "DP-7"
+        assert focused["activeWorkspace"]["id"] == 9
+        assert [c["class"] for c in state["clients"]] == ["gh-dash"]
+        assert state["clients"][0]["argv"][-3:] == ["-e", "gh", "dash"]
+        assert len(run()["clients"]) == 1, "Repeated entry must reuse gh-dash"
 
-    # Unplugging monitors must retain the existing Claude process in a drawer.
+    claude = {"class": "rg-claude", "address": "0xc",
+              "workspace": {"id": -1, "name": "rg-claude"}}
+    state["clients"].append(claude)
     for names in (["eDP-1"], ["eDP-1", "DP-6"]):
         state["monitors"] = monitors(names)
-        save(state)
-        state = run("focus")
-        assert state["clients"][1]["workspace"]["name"] == "special:rg-claude"
-        state = run("claude")
-        assert state["monitors"][0]["specialWorkspace"]["name"] == "special:rg-claude"
-        state = run("claude")
-        assert state["monitors"][0]["specialWorkspace"]["name"] == ""
-        assert len(state["clients"]) == 2
         state["monitors"][0]["specialWorkspace"]["name"] = "special:other-terminal"
         save(state)
-        state = run("claude")
-        assert state["monitors"][0]["specialWorkspace"]["name"] == "special:rg-claude"
-        state = run("focus")
+        state = run()
+        assert state["placements"] == {"9": "eDP-1"}
+        assert state["monitors"][0]["activeWorkspace"]["id"] == 9
         assert state["monitors"][0]["specialWorkspace"]["name"] == ""
+        assert [c["class"] for c in state["clients"]] == ["gh-dash", "rg-claude"]
+        assert state["clients"][1] == claude
 
-    state["monitors"] = monitors(["DP-6", "DP-7", "DP-5"])
-    save(state)
-    state = run("focus")
-    assert state["clients"][1]["workspace"]["name"] == "rg-claude"
-    assert len(state["clients"]) == 2, "Reconnecting must preserve the session"
-
-    state["monitors"] = monitors(["eDP-1"])
-    state["monitors"][0]["activeWorkspace"] = {"id": 1, "name": "web"}
-    save(state)
-    state = run("claude")
-    assert state["code"] == ["/home/monzey/bonsly"]
-
-print("gh-dash set: desk, drawer, reuse, monitor changes and shortcut fallback OK")
+print("gh-dash shortcut: placement, focus, reuse and existing Claude session OK")
