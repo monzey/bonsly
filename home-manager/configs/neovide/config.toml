@@ -5,6 +5,7 @@ maximized = false
 mouse-cursor-icon = "arrow"
 no-multigrid = false
 srgb = false
+startup-message-capture = false
 tabs = true
 theme = "auto"
 title-hidden = true
