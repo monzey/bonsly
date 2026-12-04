@@ -169,7 +169,6 @@ hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + SHIFT + BACKSPACE", hl.dsp.exec_cmd("caelestia-ipc lock lock"))
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))
-hl.bind(mainMod .. " + C", hostBindings.code or hl.dsp.exec_cmd("code /home/monzey/bonsly"))
 
 -- Move focus (azerty-friendly: J=left M=right L=up K=down)
 hl.bind(mainMod .. " + J", hl.dsp.focus({ direction = "left" }))

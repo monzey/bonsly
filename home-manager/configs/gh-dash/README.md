@@ -28,7 +28,7 @@ check for a story.
 
 ## Workspace integration
 
-The gh-dash/Claude desktop set is implemented in
+The Super+Ctrl+S shortcut opens or focuses gh-dash on workspace 9. It is implemented in
 `home-manager/configs/hyprland/scripts/gh-dash-set.sh` and
 `home-manager/configs/hyprland/hosts/muk.lua`. Its layout is documented in
 [the desktop notes](../../../docs/desktop.md).
