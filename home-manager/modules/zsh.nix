@@ -56,7 +56,6 @@
 
       alias ssh='kitty +kitten ssh'
 
-
       # FZF
       eval "$(fzf --zsh)"
 

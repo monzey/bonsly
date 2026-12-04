@@ -2,6 +2,15 @@
 set -euo pipefail
 
 mode="${1:-}"
+if [[ "${OPENVIDE_SET_AGENT:-}" == 1 ]]; then
+  case "$mode" in
+  --open-project | --create-worktree | --launch-agent | --send-task)
+    echo "Openvide: this agent is already running in a set. Continue in the current checkout." >&2
+    exit 1
+    ;;
+  esac
+fi
+
 project_root="$HOME"
 max_depth="4"
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -265,7 +274,7 @@ wait_for_window() {
 }
 
 launch_agent_window() {
-  local dir="$1" agent="$2" proj workspace editor agent_window class clients monitors
+  local dir="$1" agent="$2" launch_mode="${3:-}" proj workspace editor agent_window class clients monitors
   local -a agent_command=("$agent")
   if [[ "$agent" == codex ]]; then
     check_agent_helper "$codex_helper" || return 1
@@ -274,15 +283,20 @@ launch_agent_window() {
     check_agent_helper "$claude_helper" || return 1
     agent_command=("$claude_helper" launch "$dir")
   fi
-  if [[ "${OPENVIDE_SET_AGENT:-}" == 1 ]]; then
-    local skill_dir bwrap_path
+  if [[ "$launch_mode" == set ]]; then
+    local skill_dir bwrap_path setpriv_path runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$UID}"
+    bwrap_path=$(command -v bwrap) || return 1
+    setpriv_path=$(command -v setpriv) || return 1
+    # Bubblewrap rejects capabilities inherited from Hyprland.
+    # Keep the terminal and the native handoff sockets available to the agent.
+    local -a sandbox=("$setpriv_path" --inh-caps=-all --ambient-caps=-all --
+      "$bwrap_path" --bind / / --dev-bind /dev /dev
+      --tmpfs "$openvide_dir/scripts" --tmpfs "$runtime_dir/hypr" --tmpfs "$runtime_dir/quickshell")
     # Home Manager links all agent skill directories to this same target.
-    if skill_dir=$(realpath -e -- "$HOME/.agents/skills/openvide"); then
-      bwrap_path=$(command -v bwrap) || return 1
-      # The root bind is nodev, but agents still need /dev/null and the terminal.
-      agent_command=("$bwrap_path" --bind / / --dev-bind /dev /dev --tmpfs "$skill_dir" -- "${agent_command[@]}")
+    if skill_dir=$(realpath -e -- "$HOME/.agents/skills/openvide" 2>/dev/null); then
+      sandbox+=(--tmpfs "$skill_dir")
     fi
-    agent_command=(env OPENVIDE_SET_AGENT=1 "${agent_command[@]}")
+    agent_command=(env OPENVIDE_SET_AGENT=1 "${sandbox[@]}" -- "${agent_command[@]}")
   fi
   proj=$(get_proj "$dir")
   workspace="$proj-code"
@@ -365,7 +379,7 @@ create_set() {
     launch_neovide "$proj" "$dir" "$socket" 1
     launch_lazygit_special "$proj" "$dir"
     sleep 0.5
-    OPENVIDE_SET_AGENT=1 bash "$agent_menu" --launch "$dir" "$agent"
+    launch_agent_window "$dir" "$agent" set
     return
   fi
 
@@ -385,7 +399,7 @@ create_set() {
 
   hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-5" })'
   hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$proj-opencode\" })"
-  OPENVIDE_SET_AGENT=1 bash "$agent_menu" --launch "$dir" "$agent"
+  launch_agent_window "$dir" "$agent" set
 }
 
 list_workspaces() {

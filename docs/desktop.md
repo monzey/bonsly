@@ -17,12 +17,9 @@ on workspace 9 (`conf`, Super+Ctrl+S); `muk` keeps Slack on workspace 3, starts 
 on workspace 4 (`ia`, Super+Ctrl+P) on the right desk screen (DP-5), ChatGPT Desktop on the named
 `chatgpt` workspace on the middle desk screen (DP-7), and `gh dash` in Kitty on workspace 9
 (Super+Ctrl+S). Super+Ctrl+P displays the ChatGPT workspace on DP-7 and Codex workspace 4 on DP-5,
-starting either application if its workspace is empty. On muk, Super+Ctrl+S opens the gh-dash/Claude
-set: gh-dash on DP-7 and a persistent Claude session rooted in `/home/monzey/rg` on DP-5 when the
-desk monitors are connected (at least three screens). With fewer screens, Claude uses
-`special:rg-claude`; Super+C toggles that drawer from workspace 9 and retains its ordinary VS Code
-action outside the set. The host profile supplies optional `hostBindings` overrides consumed by the
-shared Hyprland configuration.
+starting either application if its workspace is empty. On muk, Super+Ctrl+S opens or focuses gh-dash
+on workspace 9, using DP-7 at the desk and the focused monitor when away from the desk. The host
+profile supplies optional `hostBindings` overrides consumed by the shared Hyprland configuration.
 
 `Super+Ctrl+I` opens the shared named workspace `agent`: Codex from `$HOME` on gardevoir's left
 screen (DP-2), and Claude from `$HOME/rg` on muk's middle desk screen (DP-7). The shortcut reuses
@@ -31,6 +28,14 @@ the existing terminal on that workspace.
 On gardevoir, Hyprland opens new windows with class `steam_app_<id>` on a dedicated `steam-<id>`
 workspace on DP-1 and follows the game. The host rules live in
 `home-manager/configs/hyprland/hosts/gardevoir.lua`.
+
+## Caelestia configuration
+
+`~/.config/caelestia/shell.json` and `shell-tokens.json` are writable so Caelestia can save
+its settings. At each Home Manager activation, `mkImpureConfigMerger` reapplies the JSON values
+from `home-manager/configs/caelestia/` and the gardevoir idle override. It preserves keys supplied
+only by the writable files. Edit the repository sources for changes to declared values that should
+survive activation.
 
 ## Openvide shortcuts
 

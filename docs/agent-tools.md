@@ -62,3 +62,9 @@ corresponding local lists. Add persistent entries for those lists to Bonsly. muk
 `playwright` command prefixes, and the exact command `ssh dev@localhost -p 8888`. Playwright command
 permissions cover their arguments globally; they do not restrict Playwright to that domain or to
 headless mode.
+
+On muk, NixOS inlines the packaged libvirt and systemd SSH proxy rules into the generated
+`/etc/ssh/ssh_config` at build time. OpenSSH checks the ownership of included files, which can
+appear as owned by `nobody` in agent user namespaces. The main system configuration still applies,
+including both proxies. After a NixOS switch, check `ssh -G git@github.com` and a read-only
+`git ls-remote` from an affected session.

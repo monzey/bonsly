@@ -12,8 +12,7 @@ local hostBindings = {
 			hl.exec_cmd(monzeyCodex, { workspace = "4" })
 		end
 	end,
-	conf = hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/gh-dash-set.sh focus"),
-	code = hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/gh-dash-set.sh claude"),
+	conf = hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/gh-dash-set.sh"),
 }
 
 hl.monitor({ output = "eDP-1", mode = "preferred", position = "0x0", scale = 1 })
