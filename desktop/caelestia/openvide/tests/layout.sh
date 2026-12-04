@@ -65,7 +65,8 @@ cat > "$temporary/bin/bwrap" <<'MOCK'
 exit 1
 MOCK
 cp "$temporary/bin/bwrap" "$temporary/bin/claude"
-chmod +x "$temporary/bin/kitty" "$temporary/bin/bwrap" "$temporary/bin/claude"
+cp "$temporary/bin/bwrap" "$temporary/bin/setpriv"
+chmod +x "$temporary/bin/kitty" "$temporary/bin/bwrap" "$temporary/bin/claude" "$temporary/bin/setpriv"
 cat > "$temporary/bin/openvide-claude" <<'MOCK'
 #!/usr/bin/env bash
 if [[ "$1" == owns ]]; then exit "${OPENVIDE_TEST_CLAUDE_OWNER:-1}"; fi
@@ -84,7 +85,7 @@ export OPENVIDE_TEST_KITTY="$temporary/kitty-args"
 export OPENVIDE_TEST_HELPER="$temporary/helper"
 OPENVIDE_TEST_CREATE_SET=1 bash "$openvide/scripts/openvide.sh" --open-project agent-fixture claude
 agent_args=$(< "$OPENVIDE_TEST_KITTY")
-[[ "$agent_args" == *$'OPENVIDE_SET_AGENT=1\n'"$temporary/bin/bwrap"$'\n--bind\n/\n/\n--dev-bind\n/dev\n/dev\n'* ]]
+[[ "$agent_args" == *$'OPENVIDE_SET_AGENT=1\n'"$temporary/bin/setpriv"$'\n--inh-caps=-all\n--ambient-caps=-all\n--\n'"$temporary/bin/bwrap"$'\n--bind\n/\n/\n--dev-bind\n/dev\n/dev\n'* ]]
 for path in "$openvide/scripts" "$XDG_RUNTIME_DIR/hypr" "$XDG_RUNTIME_DIR/quickshell"; do
   [[ "$agent_args" == *$'\n--tmpfs\n'"$path"$'\n'* ]]
 done

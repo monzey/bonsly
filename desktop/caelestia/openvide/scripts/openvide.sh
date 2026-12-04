@@ -284,10 +284,13 @@ launch_agent_window() {
     agent_command=("$claude_helper" launch "$dir")
   fi
   if [[ "$launch_mode" == set ]]; then
-    local skill_dir bwrap_path runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$UID}"
+    local skill_dir bwrap_path setpriv_path runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$UID}"
     bwrap_path=$(command -v bwrap) || return 1
+    setpriv_path=$(command -v setpriv) || return 1
+    # Bubblewrap rejects capabilities inherited from Hyprland.
     # Keep the terminal and the native handoff sockets available to the agent.
-    local -a sandbox=("$bwrap_path" --bind / / --dev-bind /dev /dev
+    local -a sandbox=("$setpriv_path" --inh-caps=-all --ambient-caps=-all --
+      "$bwrap_path" --bind / / --dev-bind /dev /dev
       --tmpfs "$openvide_dir/scripts" --tmpfs "$runtime_dir/hypr" --tmpfs "$runtime_dir/quickshell")
     # Home Manager links all agent skill directories to this same target.
     if skill_dir=$(realpath -e -- "$HOME/.agents/skills/openvide" 2>/dev/null); then
