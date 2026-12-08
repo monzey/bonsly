@@ -128,6 +128,7 @@
     uv
     bubblewrap
 
+    unstablePkgs.google-chrome
     unstablePkgs.firefox-devedition
     unstablePkgs.yazi
     unstablePkgs.chatgpt
@@ -150,6 +151,8 @@
     unstablePkgs.quickshell
     unstablePkgs.qt6.qtwayland
     (import ./cleanup.nix { inherit pkgs; })
+  ] ++ lib.optionals (config.bonsly.host == "gardevoir") [
+    inputs.meloetta.packages.${system}.default
   ];
 
   home.file = {
