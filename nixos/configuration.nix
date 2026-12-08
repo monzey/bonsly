@@ -1,4 +1,4 @@
-{ config, pkgs, inputs, ... }:
+{ config, lib, pkgs, inputs, ... }:
 
 {
   i18n.defaultLocale = "fr_FR.UTF-8";
@@ -82,6 +82,24 @@
     };
   };
   programs.virt-manager.enable = true;
+
+  # OpenSSH rejects included files when a user namespace does not map their root owner.
+  environment.etc."ssh/ssh_config".source = lib.mkForce (
+    let
+      libvirtProxy = "${config.virtualisation.libvirtd.package}/etc/ssh/ssh_config.d/30-libvirt-ssh-proxy.conf";
+      systemdProxy = "${config.systemd.package}/lib/systemd/ssh_config.d/20-systemd-ssh-proxy.conf";
+      generatedConfig = pkgs.writeText "ssh-config-generated" config.environment.etc."ssh/ssh_config".text;
+    in
+    pkgs.runCommand "ssh-config" { } ''
+      libvirtRules=$(cat "${libvirtProxy}")
+      systemdRules=$(cat "${systemdProxy}")
+
+      # Restore the global scope that OpenSSH would restore after each Include.
+      substitute "${generatedConfig}" "$out" \
+        --replace-fail "Include ${libvirtProxy}" "$libvirtRules"$'\nHost *' \
+        --replace-fail "Include ${systemdProxy}" "$systemdRules"$'\nHost *'
+    ''
+  );
 
   environment.etc."NetworkManager/dnsmasq.d/rg-devbox.conf".text = ''
     address=/dashboard.rg-supervision.local/127.0.0.1
