@@ -67,7 +67,7 @@
     clevis
     git
     gcc
-    gh
+    inputs.gh-nixpkgs.legacyPackages.${system}.gh
     python3
     direnv
     dnsmasq
