@@ -93,7 +93,12 @@ Identify the actual machine before selecting a host output; see the migration no
 ## Working conventions
 
 - Agents started by opening an Openvide set (`OPENVIDE_SET_AGENT=1`) work in that set's checkout. The launcher restricts access to Openvide and desktop control for those sessions.
-- For other sessions, before repository coding tasks or worktree creation, use the shared `openvide` skill: inspect `git worktree list`, reuse a suitable task checkout, otherwise create through Openvide. On continuation, keep the selected task worktree and check its set: open it through Openvide if absent, otherwise reuse or focus it without duplicating windows or agents. Skill source: `home-manager/configs/skills/openvide/SKILL.md`; distribution: `home-manager/modules/local-skills/default.nix`.
+- For other sessions, use the shared `openvide` skill before editing a repository or creating a worktree.
+  Keep the checkout already selected for the task. For a new task, prefer the main checkout when
+  suitable, then reuse a suitable existing worktree if needed. Create one through Openvide only for
+  a concrete isolation need or an explicit request. When continuing a task that uses a set, reopen
+  or reuse its set on the same checkout. The skill lives in `home-manager/configs/skills/openvide/`
+  and is distributed by `home-manager/modules/local-skills/default.nix`.
 - Spec Kit uses `.agents/skills/speckit-*/` and `specs/`. Commit shared tooling, manifests,
   configuration and feature artifacts; respect `.specify/.gitignore` for local state.
 - `home-manager/` and `nixos/` are independent flakes; rebuild only the affected configuration.

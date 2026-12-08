@@ -1,13 +1,13 @@
 ---
 name: openvide
-description: Use before starting any repository coding task (implementation, fix, refactor or task continuation), and whenever considering creating or switching a Git worktree. Inspect existing worktrees first, reuse the task's checkout or create one through Openvide, then open or focus its development set. Desktop actions require local shell access and Hyprland.
+description: Use before editing a Git repository or creating or switching a worktree. Prefer the main checkout, reuse a suitable existing worktree when needed, and create one through Openvide only when isolation is needed or the user requests one. Use Openvide sets for desktop work and agent handoff.
 ---
 
 # Openvide
 
-Before editing files for a repository task, select its worktree and Openvide set using this workflow, even if the user did not explicitly ask to open a set. Preserve the requested project, agent and task. Pure questions and read-only exploration do not require a new workspace. On task continuation, keep the selected worktree but check whether its Openvide set is currently open. If absent, open the set through Openvide; if present, reuse or focus it without duplicating windows or agents. Do not create another worktree merely because the set is closed.
+If `OPENVIDE_SET_AGENT=1`, work directly in the current set's checkout. Otherwise, select a checkout before editing. Pure questions and read-only exploration need no new workspace. Work directly in the main checkout when it fits the task. Use a set for a dedicated task worktree, an agent handoff, or when the user requests one or the task already uses one.
 
-## Select the task's worktree first
+## Select the checkout
 
 Resolve the repository from the request and current context, then inspect Git's registry before any creation:
 
@@ -18,9 +18,12 @@ git -C "$repo" worktree list --porcelain -z
 
 Use a NUL-aware parser for the registry. It includes the main checkout and linked worktrees, including those outside Openvide's usual directory. Openvide's visible sets are not a complete worktree inventory. Inspect candidate branches, `git -C "$candidate" status --short --branch`, recent commits and relevant task artifacts to determine whether a checkout belongs to this task. A similar directory name alone is insufficient.
 
-Reuse an explicitly selected checkout or an existing worktree that clearly matches the task. Preserve its uncommitted work; unrelated changes or an agent already working on another task make it unsuitable for automatic reuse. Ask if multiple candidates remain plausible. Do not reset, stash, remove, prune, unlock or force-checkout worktrees to make room.
+1. Honor an explicitly selected checkout. On continuation, keep the checkout already used for the task and preserve its in-progress changes.
+2. For a new task, check the main checkout first. Use it if the branch fits the task and the edits can coexist with existing work. Check whether any local changes or concurrent edits overlap with the task. Unrelated local changes can stay in place if they do not interfere.
+3. If the main checkout is unsuitable or the task requires isolation, look for an available linked worktree with the required branch or task state. Check its local changes and any ongoing work before reusing it. Ask if multiple candidates remain plausible and choosing between them affects the result.
+4. Create a worktree through Openvide when the user explicitly requests a new one, or when a concrete need for isolation rules out all existing checkouts. Examples include parallel edits that would conflict or needing a different branch while the main checkout must stay on its current branch. Identify the reason before creating it. Choose a descriptive branch and a simple unique worktree directory name (no slashes), then check branch ownership and whether the destination already exists.
 
-If no suitable checkout exists, create a dedicated worktree through Openvide rather than running `git worktree add` directly. Choose a descriptive branch and a simple unique worktree directory name (no slashes); check both branch ownership in the registry and destination existence. Respect an explicit instruction to work in the current checkout. If already inside the appropriate task worktree, continue there, then ensure its set is open as described below.
+Do not reset, stash, remove, prune, unlock or force-checkout worktrees to make room. The absence of an open set does not require a new worktree.
 
 ## Discover the local interface
 
@@ -41,7 +44,7 @@ Listings return JSON entries with `kind`, `value` and `label`. Use returned valu
 
 ## Open or reuse the set
 
-Resolve the project from the request, current repository and listings. Ask only if multiple candidates remain plausible. Check existing sets independently of existing worktrees, including on task continuation. If the selected worktree has no open set, call `--open-project` with that worktree path and the selected agent to create its set. If its set is already open, reuse or focus it without creating another set or relaunching its agent. `--open-project` reuses and focuses an existing project set; it does not replace its agent. Inspect the registry under `${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/openvide` and Hyprland clients when needed to disambiguate sets with the same basename. Do not reuse a set merely because its name matches a different repository.
+When using a set, resolve the project from the request, selected checkout and listings. On continuation, check the task's set if it uses one. If the selected checkout has no open set, call `--open-project` with its path and the selected agent. If its set is already open, reuse or focus it without creating another set or relaunching its agent. `--open-project` reuses and focuses an existing project set; it does not replace its agent. Inspect the registry under `${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/openvide` and Hyprland clients when needed to disambiguate sets with the same basename. Do not reuse a set merely because its name matches a different repository.
 
 Let Openvide handle monitor placement, workspace naming, editor and agent launch. Do not recreate its layout with independent window commands. Quote paths and arguments; never treat the user's task text as shell code.
 
