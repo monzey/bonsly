@@ -25,12 +25,13 @@
 - Respecter les modifications existantes et rester dans le périmètre demandé.
 - Si la session a été lancée avec `OPENVIDE_SET_AGENT=1`, travailler dans le
   checkout du set actuel.
-- Pour les autres sessions, avant de modifier un dépôt ou de créer un
-  worktree, utiliser le skill `openvide` : examiner les worktrees existants,
-  réutiliser celui de la tâche, sinon en créer un via Openvide. En continuation,
-  garder le bon worktree et vérifier son set : s’il est fermé, l’ouvrir via
-  Openvide ; s’il existe déjà, le réutiliser sans dupliquer les fenêtres ni
-  relancer l’agent.
+- Pour les autres sessions, utiliser le skill `openvide` avant de modifier un
+  dépôt ou de créer un worktree. Garder le checkout déjà choisi pour la tâche.
+  Pour une nouvelle tâche, privilégier le checkout principal s’il convient,
+  puis réutiliser un worktree existant si besoin. Créer un worktree via
+  Openvide seulement si la tâche exige un checkout séparé ou sur demande
+  explicite. Si la tâche utilise déjà un set, le rouvrir ou le réutiliser
+  dans le même checkout.
 - Distinguer une modification écrite, une configuration appliquée et un résultat
   testé. Ne pas présenter une étape prévue comme une action accomplie.
 
