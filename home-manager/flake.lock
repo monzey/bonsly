@@ -118,6 +118,24 @@
         "type": "github"
       }
     },
+    "meloetta": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1796668797,
+        "narHash": "sha256-RiTkxV/b58dFJDaL+3Q4NjwUREpBx0K4sM6s4gHOacw=",
+        "ref": "refs/heads/main",
+        "rev": "2ee8e114bd8b071803223b8771c9ab3549158919",
+        "revCount": 6,
+        "type": "git",
+        "url": "ssh://git@github.com/monzey/meloetta.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/monzey/meloetta.git"
+      }
+    },
     "nixos-unstable": {
       "locked": {
         "lastModified": 1795234589,
@@ -141,6 +159,22 @@
         "owner": "NixOS",
         "repo": "nixpkgs",
         "rev": "2bfc080955153be0be56724be6fa5477b4eefabb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1796307004,
+        "narHash": "sha256-sIqF3AGEo0BfrfsKxVQ5jdtEAwMInffjfJ5QCdL83lw=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9166c1c574e359658c018c4a8a852ded7e553a18",
         "type": "github"
       },
       "original": {
@@ -176,6 +210,7 @@
         "gh-nixpkgs": "gh-nixpkgs",
         "home-manager": "home-manager",
         "mcp-hub": "mcp-hub",
+        "meloetta": "meloetta",
         "nixos-unstable": "nixos-unstable",
         "nixpkgs": [
           "nixos-unstable"
