@@ -23,9 +23,9 @@
       fi
 
       # Load secrets from .env
-      if [ -f "$HOME/bonsly/home-manager/.env" ]; then
+      if [ -f "$HOME/.config/home-manager/.env" ]; then
         set -a
-        source "$HOME/bonsly/home-manager/.env"
+        source "$HOME/.config/home-manager/.env"
         set +a
       fi
 
