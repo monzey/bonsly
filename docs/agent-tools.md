@@ -43,6 +43,17 @@ with the pinned RTK binary. Home Manager applies it before `rtk init` installs t
 documentation. Grok has no RTK integration. Copilot's npm prefix is separate from its
 standard `~/.copilot` configuration directory; do not export that prefix as `COPILOT_HOME`.
 
+## Antigravity CLI
+
+`home-manager/modules/antigravity/default.nix` installs the `agy` launcher and links
+`keybindings.json` from `home-manager/configs/antigravity/`. That link is read-only.
+
+`settings.json` stays writable. Activation merges `home-manager/configs/antigravity/settings.json`
+into `~/.gemini/antigravity-cli/settings.json`. Declared values replace the same keys, including
+`permissions.allow`. Keys the CLI writes and that Bonsly does not declare, such as
+`trustedWorkspaces`, are kept. Add persistent allow rules to the repository file; a rule added
+only through `/permissions` is removed from `allow` on the next Home Manager activation.
+
 ## Claude Code
 
 Claude Code uses one native installation per host: Home Manager's `claude` launcher forwards to the
