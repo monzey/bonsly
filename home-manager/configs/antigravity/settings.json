@@ -1,8 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "command(regex:^'?([^']*/)?meloetta'? agent-tool )",
-      "unsandboxed(regex:^'?([^']*/)?meloetta'? agent-tool )"
+      "command(regex:^'?([^']*/)?meloetta'? agent-tool .*)"
     ]
   }
 }
