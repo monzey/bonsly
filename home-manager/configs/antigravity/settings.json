@@ -1,7 +1,41 @@
 {
   "permissions": {
     "allow": [
-      "command(regex:^'?([^']*/)?meloetta'? agent-tool .*)"
+      "command(regex:^'?([^']*/)?meloetta'? agent-tool .*)",
+      "command(regex:^(bash )?'?\\.specify/scripts/bash/[A-Za-z0-9_.-]+\\.sh'?( .*)?)",
+      "command(rtk)",
+      "command(git)",
+      "command(cargo)",
+      "command(npm)",
+      "command(node)",
+      "command(npx)",
+      "command(pnpm)",
+      "command(devenv)",
+      "command(echo)",
+      "command(printf)",
+      "command(ls)",
+      "command(cat)",
+      "command(head)",
+      "command(tail)",
+      "command(wc)",
+      "command(find)",
+      "command(rg)",
+      "command(grep)",
+      "command(sed)",
+      "command(diff)",
+      "command(stat)",
+      "command(pwd)",
+      "command(which)",
+      "command(mkdir)",
+      "command(true)",
+      "command(test)",
+      "command([)",
+      "command(cd)",
+      "command(sort)",
+      "command(uniq)",
+      "command(tr)",
+      "command(cut)",
+      "command(env)"
     ]
   }
 }
