@@ -33,3 +33,8 @@ justfile
 # Neovim fallback log in restricted sessions
 /nvim.log
 /.nvimlog
+
+# Local devenv / direnv state
+/.devenv/
+/.devenv.flake.nix
+/.direnv/
