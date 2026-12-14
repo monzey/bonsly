@@ -15,6 +15,10 @@ hosts: `muk` (development, Intel) and `gardevoir` (home, AMD/NVIDIA).
 nixos/                System flake: configuration.nix + hosts/<host>/default.nix
 home-manager/         User flake: home.nix + hosts/<host>.nix, modules/, configs/, scripts/
 desktop/caelestia/    Local shell flake and full-history Git subtree
+scripts/check.sh      Isolated verification runner (scripts, Rust, Nix eval)
+devenv.nix            Isolated development and verification toolchain shell
+WORKFLOW.md           Meloetta multi-workflow definition (tracker: monzey/arceus)
+.github/              CI workflow (ci.yml) and pull request template
 .specify/             Spec Kit tooling; feature artifacts in specs/
 docs/                 Host, desktop, agent integration and migration notes
 ```
@@ -83,6 +87,9 @@ update -s       # NixOS switch (sudo)
 update -r       # Hyprland reload only
 update -hsr     # All three
 ```
+
+For verification without activation (or inside an isolated workspace/CI), use `./scripts/check.sh`
+(`--scripts`, `--rust`, `--nix --stub-meloetta`) or `devenv tasks run check:all`.
 
 `update -h` and `update -s` resolve their flakes from cwd or `BONSLY_FLAKE` (repo root or the
 corresponding flake directory); Home Manager also falls back to `~/.config/home-manager`.
