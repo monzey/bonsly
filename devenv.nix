@@ -19,9 +19,10 @@
     "check:scripts".exec = "./scripts/check.sh --scripts";
     "check:rust".exec = "./scripts/check.sh --rust";
     "check:nix".exec = "./scripts/check.sh --nix --stub-meloetta";
+    "check:server-vm".exec = "./scripts/check.sh --server-vm";
     "check:all" = {
       exec = "true";
-      after = [ "check:scripts" "check:rust" "check:nix" ];
+      after = [ "check:scripts" "check:rust" "check:nix" "check:server-vm" ];
     };
   };
 
