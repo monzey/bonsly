@@ -21,6 +21,8 @@ in
       inherit adminAddress;
       adminKeys = [ snakeOilEd25519PublicKey ];
     };
+    # Keep the module's root password lock instead of the test harness's empty password.
+    users.users.root.hashedPasswordFile = null;
     users.users.root.openssh.authorizedKeys.keys = [ snakeOilEd25519PublicKey ];
 
     # A listening port makes the negative firewall check independent of the service.
