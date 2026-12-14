@@ -7,18 +7,20 @@ cd "$repo_root"
 run_scripts=false
 run_rust=false
 run_nix=false
+run_server_vm=false
 stub_meloetta=false
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/check.sh [--scripts] [--rust] [--nix] [--stub-meloetta] [--all]
+Usage: ./scripts/check.sh [--scripts] [--rust] [--nix] [--stub-meloetta] [--server-vm] [--all]
 
 Options:
   --scripts         Run Python unit tests, shell syntax checks, and Openvide layout tests
   --rust            Run Openvide Rust tests (desktop/caelestia/openvide/codex)
   --nix             Evaluate NixOS (muk, gardevoir) and Home Manager (monzey@muk, monzey@gardevoir) flakes
   --stub-meloetta   Override the private meloetta Home Manager input with a pure local stub during --nix
-  --all             Run --scripts, --rust, and --nix
+  --server-vm       Run the NixOS server baseline test in QEMU
+  --all             Run --scripts, --rust, --nix, and --server-vm
 EOF
 }
 
@@ -32,11 +34,13 @@ while [[ $# -gt 0 ]]; do
     --scripts) run_scripts=true ;;
     --rust) run_rust=true ;;
     --nix) run_nix=true ;;
+    --server-vm) run_server_vm=true ;;
     --stub-meloetta) stub_meloetta=true ;;
     --all)
       run_scripts=true
       run_rust=true
       run_nix=true
+      run_server_vm=true
       ;;
     -h|--help)
       usage
@@ -104,4 +108,9 @@ NIX
   printf '\n'
   nix eval --raw "${hm_args[@]}" "./home-manager#homeConfigurations.monzey@gardevoir.activationPackage.drvPath"
   printf '\n'
+fi
+
+if $run_server_vm; then
+  echo "==> NixOS server VM test"
+  nix build --no-link -L ./nixos#checks.x86_64-linux.server
 fi
