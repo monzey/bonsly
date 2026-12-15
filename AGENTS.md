@@ -15,7 +15,7 @@ hosts: `muk` (development, Intel) and `gardevoir` (home, AMD/NVIDIA).
 nixos/                System flake: configuration.nix + hosts/<host>/default.nix
 home-manager/         User flake: home.nix + hosts/<host>.nix, modules/, configs/, scripts/
 desktop/caelestia/    Local shell flake and full-history Git subtree
-scripts/check.sh      Isolated verification runner (scripts, Rust, Nix eval)
+scripts/check.sh      Isolated verification runner (scripts, Rust, Nix eval, server VM)
 devenv.nix            Isolated development and verification toolchain shell
 WORKFLOW.md           Meloetta multi-workflow definition (tracker: monzey/arceus)
 .github/              CI workflow (ci.yml) and pull request template
@@ -64,6 +64,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit update/merge scripts | `home-manager/scripts/<name>.nix` |
 | Edit MCP servers | `home-manager/configs/mcphub/servers.json` |
 | Edit NixOS services | `nixos/configuration.nix` (systemd, networking, etc.) |
+| Edit the NixOS server baseline | `nixos/modules/server.nix` and `nixos/tests/server.nix` |
 | New HM module | Create `home-manager/modules/<name>.nix`, import in `home.nix` |
 
 ## Targeted documentation
@@ -73,6 +74,7 @@ Bonsly root unless stated otherwise.
 
 - [Desktop](docs/desktop.md): Hyprland layout, shortcuts, Firefox, fonts and shared Lazygit.
 - [gardevoir](docs/gardevoir.md): boot/ESP constraints, storage, locking, games, portal and controller.
+- [NixOS server](docs/server.md): host inputs, SSH policy and VM test.
 - [Agent tools](docs/agent-tools.md): launchers, skills, RTK, mutable settings and Claude permissions.
 - [gh-dash](home-manager/configs/gh-dash/README.md): shortcuts, repository paths and checks.
 - [Neovim](home-manager/configs/nvim/README.md): Unified.nvim configuration and Openvide startup.
@@ -89,7 +91,7 @@ update -hsr     # All three
 ```
 
 For verification without activation (or inside an isolated workspace/CI), use `./scripts/check.sh`
-(`--scripts`, `--rust`, `--nix --stub-meloetta`) or `devenv tasks run check:all`.
+(`--scripts`, `--rust`, `--nix --stub-meloetta`, `--server-vm`) or `devenv tasks run check:all`.
 
 `update -h` and `update -s` resolve their flakes from cwd or `BONSLY_FLAKE` (repo root or the
 corresponding flake directory); Home Manager also falls back to `~/.config/home-manager`.
