@@ -6,9 +6,10 @@
     neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
   };
 
-  outputs = { self, nixpkgs, ... }@inputs: 
+  outputs = { nixpkgs, ... }:
     let
       system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
       mkHost = host: nixpkgs.lib.nixosSystem {
         inherit system;
         modules = [ ./hosts/${host} ];
@@ -18,5 +19,7 @@
         muk = mkHost "muk";
         gardevoir = mkHost "gardevoir";
       };
+      nixosModules.server = ./modules/server.nix;
+      checks.${system}.server = pkgs.testers.runNixOSTest ./tests/server.nix;
     };
 }
