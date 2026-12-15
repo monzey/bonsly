@@ -17,7 +17,7 @@ Usage: ./scripts/check.sh [--scripts] [--rust] [--nix] [--stub-meloetta] [--serv
 Options:
   --scripts         Run Python unit tests, shell syntax checks, and Openvide layout tests
   --rust            Run Openvide Rust tests (desktop/caelestia/openvide/codex)
-  --nix             Evaluate NixOS (muk, gardevoir) and Home Manager (monzey@muk, monzey@gardevoir) flakes
+  --nix             Evaluate the NixOS and Home Manager configurations with test data for registeel
   --stub-meloetta   Override the private meloetta Home Manager input with a pure local stub during --nix
   --server-vm       Run the NixOS server baseline test in QEMU
   --all             Run --scripts, --rust, --nix, and --server-vm
@@ -81,6 +81,10 @@ if $run_nix; then
   nix eval --raw ./nixos#nixosConfigurations.muk.config.system.build.toplevel.drvPath
   printf '\n'
   nix eval --raw ./nixos#nixosConfigurations.gardevoir.config.system.build.toplevel.drvPath
+  printf '\n'
+
+  echo "==> NixOS flake evaluation (registeel with test SSH credentials)"
+  nix eval --raw ./nixos#checks.x86_64-linux.registeel.drvPath
   printf '\n'
 
   hm_args=()
