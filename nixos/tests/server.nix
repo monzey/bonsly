@@ -25,6 +25,9 @@ in
     users.users.root.hashedPasswordFile = null;
     users.users.root.openssh.authorizedKeys.keys = [ snakeOilEd25519PublicKey ];
 
+    # Give the trial a distinct system closure without changing access policy.
+    specialisation.trial.configuration.environment.etc."bonsly-trial".text = "trial\n";
+
     # A listening port makes the negative firewall check independent of the service.
     systemd.services.application-probe = {
       wantedBy = [ "multi-user.target" ];
@@ -39,7 +42,8 @@ in
   };
 
   testScript = ''
-    start_all()
+    server.start(allow_reboot=True)
+    client.start()
     server.wait_for_unit("multi-user.target")
     server.wait_for_unit("nftables.service")
     server.wait_for_unit("sshd.service")
@@ -79,5 +83,25 @@ in
         client.fail("nc -6 -z -w 3 registeel 22")
         server.wait_for_open_port(8080, "127.0.0.1")
         client.fail("nc -4 -z -w 3 -s ${adminAddress} registeel 8080")
+
+    with subtest("Trial activation keeps SSH access and the original boot configuration"):
+        booted = server.succeed("readlink -f /run/booted-system").strip()
+        profile = server.succeed("readlink -f /nix/var/nix/profiles/system || true")
+        trial = f"{booted}/specialisation/trial/bin/switch-to-configuration test"
+        client.succeed(f"{ssh} admin@registeel 'sudo -n {trial}'")
+        client.succeed(f"{ssh} admin@registeel 'grep -Fx trial /etc/bonsly-trial && sudo -n true'")
+        assert server.succeed("readlink -f /nix/var/nix/profiles/system || true") == profile
+
+        client.succeed(f"{ssh} admin@registeel 'sudo -n {booted}/bin/switch-to-configuration test'")
+        client.succeed(f"{ssh} admin@registeel 'test ! -e /etc/bonsly-trial && sudo -n true'")
+
+        client.succeed(f"{ssh} admin@registeel 'sudo -n {trial}'")
+        boot_id = server.succeed("cat /proc/sys/kernel/random/boot_id")
+        server.reboot()
+        server.wait_for_unit("nftables.service")
+        server.wait_for_unit("sshd.service")
+        client.wait_until_succeeds(f"{ssh} admin@registeel 'test ! -e /etc/bonsly-trial && sudo -n true'")
+        assert server.succeed("cat /proc/sys/kernel/random/boot_id") != boot_id
+        assert server.succeed("readlink -f /run/current-system").strip() == booted
   '';
 }
