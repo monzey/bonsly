@@ -42,7 +42,8 @@ in
   };
 
   testScript = ''
-    start_all()
+    server.start(allow_reboot=True)
+    client.start()
     server.wait_for_unit("multi-user.target")
     server.wait_for_unit("nftables.service")
     server.wait_for_unit("sshd.service")
@@ -95,10 +96,12 @@ in
         client.succeed(f"{ssh} admin@registeel 'test ! -e /etc/bonsly-trial && sudo -n true'")
 
         client.succeed(f"{ssh} admin@registeel 'sudo -n {trial}'")
+        boot_id = server.succeed("cat /proc/sys/kernel/random/boot_id")
         server.reboot()
         server.wait_for_unit("nftables.service")
         server.wait_for_unit("sshd.service")
         client.wait_until_succeeds(f"{ssh} admin@registeel 'test ! -e /etc/bonsly-trial && sudo -n true'")
+        assert server.succeed("cat /proc/sys/kernel/random/boot_id") != boot_id
         assert server.succeed("readlink -f /run/current-system").strip() == booted
   '';
 }
