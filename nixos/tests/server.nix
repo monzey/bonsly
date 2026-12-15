@@ -16,7 +16,7 @@ in
   defaults.system.stateVersion = "26.05";
 
   nodes.server = {
-    imports = [ ../modules/server.nix ];
+    imports = [ ../hosts/registeel ];
     bonsly.server = {
       inherit adminAddress;
       adminKeys = [ snakeOilEd25519PublicKey ];
@@ -45,6 +45,9 @@ in
     server.wait_for_unit("sshd.service")
     client.wait_for_unit("multi-user.target")
 
+    with subtest("The server boots with the registeel hostname"):
+        server.succeed("grep -Fx registeel /proc/sys/kernel/hostname")
+
     with subtest("Administrative SSH uses the declared key and grants sudo"):
         client.wait_until_succeeds("nc -4 -z -w 3 -s ${adminAddress} ${serverAddress} 22")
         client.succeed("install -m 0600 ${snakeOilEd25519PrivateKey} /tmp/admin-key")
@@ -53,7 +56,7 @@ in
             "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
             "-o IdentitiesOnly=yes -i /tmp/admin-key"
         )
-        identity = client.succeed(f"{ssh} admin@server 'id -un && sudo -n id -u'")
+        identity = client.succeed(f"{ssh} admin@registeel 'id -un && sudo -n id -u'")
         assert identity.splitlines() == ["admin", "0"], identity
 
     with subtest("Root and password logins are disabled"):
@@ -64,17 +67,17 @@ in
             "authenticationmethods publickey",
         ):
             server.succeed(f"sshd -T | grep -Fx '{setting}'")
-        client.fail(f"{ssh} root@server true")
-        client.fail(f"{ssh} -o PubkeyAuthentication=no admin@server true")
+        client.fail(f"{ssh} root@registeel true")
+        client.fail(f"{ssh} -o PubkeyAuthentication=no admin@registeel true")
         for user in ("admin", "root"):
             server.succeed(f"passwd -S {user} | cut -d ' ' -f 2 | grep -Fx L")
 
     with subtest("Other sources and application ports are blocked"):
-        client.succeed("ping -4 -c 1 -W 3 -I ${otherAddress} server")
-        client.fail("nc -4 -z -w 3 -s ${otherAddress} server 22")
-        client.succeed("ping -6 -c 1 -W 3 server")
-        client.fail("nc -6 -z -w 3 server 22")
+        client.succeed("ping -4 -c 1 -W 3 -I ${otherAddress} registeel")
+        client.fail("nc -4 -z -w 3 -s ${otherAddress} registeel 22")
+        client.succeed("ping -6 -c 1 -W 3 registeel")
+        client.fail("nc -6 -z -w 3 registeel 22")
         server.wait_for_open_port(8080, "127.0.0.1")
-        client.fail("nc -4 -z -w 3 -s ${adminAddress} server 8080")
+        client.fail("nc -4 -z -w 3 -s ${adminAddress} registeel 8080")
   '';
 }
