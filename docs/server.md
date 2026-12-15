@@ -14,6 +14,16 @@ une clé publique et interdit la connexion directe de `root`. Les comptes
 `admin` et `root` ont un mot de passe verrouillé. Le compte `admin` dispose
 de `sudo` sans mot de passe.
 
+## Profil `registeel`
+
+Le module [`nixos/hosts/registeel/default.nix`](../nixos/hosts/registeel/default.nix)
+déclare le nom d’hôte et importe le socle serveur. Le ticket #7 ajoutera la
+sortie `nixosConfigurations.registeel` et les paramètres du VPS, dont le chargeur
+d’amorçage, le disque, le réseau et `system.stateVersion`. La configuration de
+production fournira l’adresse source autorisée via `bonsly.server.adminAddress`
+et les clés publiques SSH de `gardevoir` et de `muk` dans la liste
+`bonsly.server.adminKeys`.
+
 ## Vérification
 
 Depuis la racine de Bonsly, avec Nix et les flakes disponibles, lancer les
@@ -24,10 +34,13 @@ contrôles suivants.
 ./scripts/check.sh --nix --stub-meloetta
 ```
 
-Le premier contrôle démarre deux VM x86_64 sous QEMU et utilise une paire de
-clés de test publiée par Nixpkgs. Il vérifie la connexion SSH de
-`admin`, l’accès à `sudo`, le refus de `root` et du mot de passe, ainsi que
-le filtrage par adresse source et par port. QEMU peut émuler les VM sans KVM.
+Le premier contrôle démarre un client et le profil `registeel` sous QEMU sur
+`x86_64-linux`. Les adresses, la paire de clés de test publiée par Nixpkgs et
+la valeur de `system.stateVersion` sont propres au test. Le contrôle vérifie
+le nom d’hôte `registeel`, la connexion SSH de `admin`, l’accès à `sudo`, le
+refus de `root` et du mot de passe, ainsi que le filtrage par adresse source et
+par port. QEMU peut émuler les VM sans KVM.
+
 Le second contrôle évalue les configurations NixOS et Home Manager de
 `muk` et `gardevoir`. Les deux contrôles tournent dans la CI Bonsly et
 s’exécutent sans compte fournisseur, sans clé personnelle et sans activation.
