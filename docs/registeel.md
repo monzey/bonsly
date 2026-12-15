@@ -1,7 +1,8 @@
 # Guide d’exploitation de registeel
 
 Le premier lot livre le [socle NixOS serveur](server.md) avec OpenSSH, nftables
-et le compte `admin`. Meloetta est prévu après la validation du socle.
+et le compte `admin`. Le [guide Meloetta](meloetta.md) décrit la mise en
+service après la validation du socle.
 Aujourd’hui, le module `registeel` est utilisé par le test VM. La sortie
 `nixosConfigurations.registeel` et le partitionnement réel sont à livrer en
 [#7](https://github.com/monzey/arceus/issues/7). Les opérations sur le VPS
