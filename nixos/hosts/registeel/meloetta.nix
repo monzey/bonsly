@@ -8,6 +8,8 @@ let
   codex = pkgs.callPackage ../../packages/codex.nix { };
 in
 {
+  imports = [ ../../modules/meloetta.nix ];
+
   services.meloetta = {
     enable = true;
     # package comes from the private meloetta flake input (see nixos/flake.nix).
