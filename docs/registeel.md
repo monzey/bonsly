@@ -18,7 +18,7 @@ L’offre OVHcloud VPS-3, l’architecture `x86_64-linux` et l’installation vi
 | Instance et démarrage | Offre, architecture, mode BIOS ou UEFI, chargeur et pilotes nécessaires au démarrage. |
 | Stockage | Identifiant stable du disque cible (par exemple sous `/dev/disk/by-id/`), taille, volumes à préserver, dispositions Disko et montages, dont l’ESP si nécessaire. |
 | Réseau | Interface, adresses et préfixes IPv4/IPv6, DHCP ou statique, passerelles, DNS et règles du pare-feu fournisseur. Préciser les ports et les sources attendus pour chaque chemin d’accès retenu. |
-| Administration | Nom ou IP et port SSH, clés **publiques** validées de `gardevoir` et `muk`, adresse source vue par le VPS et éventuel VPN, NAT ou bastion. Le socle accepte une seule adresse source dans une seule famille. Si les deux postes arrivent avec des sources différentes, résoudre cet écart avant l’installation. |
+| Administration | Nom ou IP et port SSH, clés **publiques** validées de `gardevoir` et `muk` dans `bonsly.server.adminKeys`. Reporter dans `bonsly.server.adminAddresses` chaque adresse source IPv4 ou IPv6 vue par le VPS sur les chemins confirmés en #2. Documenter le VPN, le NAT ou le bastion utilisé le cas échéant. |
 | Installation et secours | Image de départ, compte et port SSH provisoires, privilèges, chemin `kexec` ou démarrage direct de l’installateur. Décrire l’accès depuis l’espace client à la console et au rescue ainsi que le retour au démarrage sur disque. |
 | Révision et état | SHA de Bonsly et de `nixos-anywhere`, constructeur compatible avec l’architecture cible, `system.stateVersion` correspondant à la première installation et inventaire des données à préserver. |
 
@@ -151,7 +151,7 @@ tous deux vers cette génération.
   sans clé, ainsi que les valeurs de `PermitRootLogin`,
   `PasswordAuthentication` et `KbdInteractiveAuthentication` avec
   `sudo sshd -T`.
-- Pour chaque famille IP présente, vérifier SSH depuis la source autorisée
+- Pour chaque famille IP présente, vérifier SSH depuis chaque source autorisée
   et son blocage depuis une source routable exclue. SSH est le seul port
   entrant de service prévu au premier lot. Tester les ports sur le réseau
   retenu (par exemple `nc -vz -w 3 "$hote" "$port"`) et comparer aux écoutes
@@ -241,9 +241,10 @@ perte de données mesurée et le résultat avant de valider la mise en service.
 ## Répétitions et limites de la VM
 
 Depuis la racine de Bonsly, `./scripts/check.sh --server-vm` démarre le
-profil de #4 et un client sous QEMU. Le test couvre la recette SSH, le
-filtrage, la nouvelle connexion après activation d’essai, le retour en direct
-à la configuration de démarrage et le redémarrage après un essai sans
+profil de #4 et deux clients sous QEMU. Le test couvre la recette SSH depuis
+les deux postes de test, le filtrage IPv4 et IPv6, la nouvelle connexion
+après activation d’essai, le retour en direct à la configuration de
+démarrage et le redémarrage après un essai sans
 persistance. Le test démarre directement le noyau. La sélection des
 générations dans un chargeur et la persistance via `nixos-rebuild boot` sont
 à répéter en VM avec un chargeur dès que #7 fournit le profil complet. Le
