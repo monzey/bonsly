@@ -123,6 +123,9 @@ l’unité.
 
 ## Vérifier sur le VPS
 
+Pour accéder au tableau de bord depuis gardevoir, utiliser le
+[service utilisateur](gardevoir.md#meloetta-dashboard) à la place du tunnel manuel ci-dessous.
+
 1. Vérifier le lancement sous `meloetta`, les chemins, la version installée
    et l’accès en lecture au clone et au workflow. Vérifier que la racine
    persistante appartient à `meloetta:meloetta` et reste en mode `0700`.
@@ -135,9 +138,7 @@ l’unité.
    ```
 
 2. Si le port est configuré, vérifier l’événement `dashboard_listening` et
-   l’écoute sur `127.0.0.1:8080` avec `ss -ltn`. Sur gardevoir, utiliser le
-   [service utilisateur](gardevoir.md#meloetta-dashboard). Pour un tunnel manuel,
-   se connecter depuis un autre poste
+   l’écoute sur `127.0.0.1:8080` avec `ss -ltn`. Se connecter depuis un poste
    autorisé par le pare-feu SSH en adaptant l’hôte et le port SSH, puis ouvrir
    `http://127.0.0.1:8080` sur ce poste.
    [Tableau de bord Meloetta](https://github.com/monzey/meloetta#consulter-le-tableau-de-bord-local)
