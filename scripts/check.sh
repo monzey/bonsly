@@ -72,6 +72,9 @@ if $run_scripts; then
     desktop/caelestia/openvide/scripts/agent-menu.sh \
     home-manager/configs/hyprland/scripts/gh-dash-set.sh
 
+  echo "==> update -v"
+  bash home-manager/scripts/test-update.sh
+
   echo "==> Openvide layout tests"
   bash desktop/caelestia/openvide/tests/layout.sh
 fi

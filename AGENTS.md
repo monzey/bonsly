@@ -91,6 +91,7 @@ update -h       # Home Manager switch
 update -s       # NixOS switch (sudo)
 update -r       # Hyprland reload only
 update -hsr     # All three
+update -v       # Deploy registeel from gardevoir (build, test, fresh SSH, boot)
 ```
 
 For verification without activation (or inside an isolated workspace/CI), use `./scripts/check.sh`
@@ -101,6 +102,9 @@ For verification without activation (or inside an isolated workspace/CI), use `.
 corresponding flake directory); Home Manager also falls back to `~/.config/home-manager`.
 Outputs are NixOS `muk` / `gardevoir` and Home Manager `monzey@muk` / `monzey@gardevoir`.
 Selection uses hostname unless `BONSLY_HOST` overrides it; unknown hosts fail before switching.
+`update -v` ignores `BONSLY_HOST` and runs only when `hostname` is `gardevoir`. It reads
+`BONSLY_REGISTEEL_ADMIN_ADDRESS` from the environment or `~/.config/home-manager/.env`
+(`home-manager/.env.example`). It does not reboot the VPS.
 Identify the actual machine before selecting a host output; see the migration notes for an old hostname.
 
 ## Working conventions

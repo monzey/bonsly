@@ -134,65 +134,30 @@ dans `build_dir` jusqu’à la fin de l’installation.
 
 ## Déployer une nouvelle révision
 
-Préparer un checkout approuvé accessible à `admin` sur `registeel`.
-Reprendre les variables `flake` et `systeme` avec le SHA complet revu et saisir à nouveau
-`BONSLY_REGISTEEL_ADMIN_ADDRESS` avant de construire. Conserver
-la première session SSH, la console et la génération de retour jusqu’à la fin
-de la recette. Relever le numéro de la dernière génération validée dans la
-liste des générations et son chemin au moyen des liens ci-dessous. Avant
-l’essai, confirmer que le système actif et le profil persistant pointent
-tous deux vers cette génération.
+Depuis `gardevoir`, dans un checkout Bonsly. L’IPv4 source de ce poste est
+`BONSLY_REGISTEEL_ADMIN_ADDRESS` dans `~/.config/home-manager/.env`
+(modèle : [`home-manager/.env.example`](../home-manager/.env.example)).
+Zsh charge ce fichier. `update -v` le relit si la variable n’est pas déjà
+définie. Le profil ajoute `admin` à `nix.settings.trusted-users` pour accepter
+la copie du store. Ce réglage équivaut à un accès root.
 
-1. Construire depuis la racine du checkout. Le profil évalue l’input privé
-   Meloetta en SSH : le compte Nix doit joindre `git@github.com`, sinon
-   construire sur `gardevoir` et copier la fermeture. Voir
-   [construire le profil](meloetta.md#construire-le-profil). Comparer le
-   résultat à celui du build de validation, puis activer le candidat à
-   l’essai. L’action
-   `test` modifie le système en cours et laisse la génération de démarrage
-   précédente disponible.
+```sh
+update -v
+```
 
-   ```sh
-   sudo nixos-rebuild list-generations
-   readlink -f /run/current-system
-   readlink -f /nix/var/nix/profiles/system
-   nix build --impure --no-update-lock-file "$systeme.toplevel" &&
-     candidate=$(readlink -f result) && printf '%s\n' "$candidate"
-   ```
+La commande construit `nixos#registeel` sur `gardevoir`, active cette fermeture
+avec `nixos-rebuild test`, ouvre une connexion SSH neuve vers
+`admin@54.36.190.198`, puis lance `nixos-rebuild boot` sur la même fermeture.
+Elle ne redémarre pas le VPS. `test` laisse la génération de démarrage
+précédente en place. Si la nouvelle connexion échoue, `boot` n’est pas lancé.
+Le système en cours d’exécution est alors déjà le candidat, et un redémarrage
+par la console OVH revient à la génération précédente. Une session SSH ouverte
+avant la commande peut aussi lancer le [retour arrière](#retour-arrière).
 
-   Une fois le chemin validé, lancer l’essai depuis la même session.
-
-   ```sh
-   sudo "$candidate/bin/switch-to-configuration" test
-   readlink -f /run/current-system
-   ```
-
-2. Ouvrir **une deuxième connexion SSH indépendante** depuis le poste autorisé.
-   Vérifier qu’elle atteint le candidat et faire la recette. En cas d’échec,
-   suivre le [retour arrière](#retour-arrière).
-
-   ```sh
-   hote=54.36.190.198
-   port=22
-   ssh -4 -o ControlMaster=no -o ControlPath=none -p "$port" "admin@$hote" \
-     'id -un && sudo -n id -u && readlink -f /run/current-system'
-   ```
-
-3. Après la réussite de la recette depuis cette deuxième connexion,
-   enregistrer le candidat testé pour le prochain démarrage. Reprendre la
-   variable `candidate` dans la première session. Après
-   redémarrage, refaire la recette depuis une nouvelle connexion et comparer
-   `/run/booted-system` et `/run/current-system` au chemin attendu. Consigner
-   le SHA, le numéro de génération, le chemin store et le résultat.
-
-   ```sh
-   profil=/nix/var/nix/profiles/system
-   sudo nix-env --profile "$profil" --set "$candidate" &&
-     sudo "$profil/bin/switch-to-configuration" boot &&
-     sudo systemctl reboot
-   ```
-
-   [Déploiement et retour arrière avec nixos-rebuild](https://wiki.nixos.org/wiki/Nixos-rebuild)
+Le build lit l’input privé Meloetta en SSH. `admin` sur le VPS n’a pas cette
+clé, donc le build reste sur `gardevoir`. Consigner le SHA de Bonsly, le numéro
+de génération et le chemin store après la commande.
+[Déploiement et retour arrière avec nixos-rebuild](https://wiki.nixos.org/wiki/Nixos-rebuild)
 
 ## Recette
 
