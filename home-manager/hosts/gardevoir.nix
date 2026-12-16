@@ -12,6 +12,22 @@
     "x-scheme-handler/slack" = [ "slack.desktop" ];
   };
 
+  systemd.user.services.meloetta-dashboard = {
+    Unit.Description = "SSH tunnel to the Meloetta dashboard on registeel";
+    Install.WantedBy = [ "default.target" ];
+    Service = {
+      ExecStart = lib.concatStringsSep " " [
+        "${pkgs.openssh}/bin/ssh -NTn"
+        "-o BatchMode=yes -o StrictHostKeyChecking=yes"
+        "-o ExitOnForwardFailure=yes -o ConnectTimeout=10"
+        "-o ServerAliveInterval=30 -o ServerAliveCountMax=3"
+        "-L 127.0.0.1:8080:127.0.0.1:8080 admin@54.36.190.198"
+      ];
+      Restart = "always";
+      RestartSec = "15s";
+    };
+  };
+
   xdg.configFile."caelestia/home-manager/shell.json".source = lib.mkForce (
     pkgs.writeText "caelestia-gardevoir-shell.json" (builtins.toJSON (
       lib.recursiveUpdate
