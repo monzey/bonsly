@@ -50,3 +50,25 @@ The same host exports `SDL_GAMECONTROLLERCONFIG` for the GC101's normalized Linu
 button indices 3/2, digital L2/R2 use 6/7, and guide/stick clicks use 10/11/12. This complements
 hwdb for SDL applications; it does not override application-owned mappings. Log out and back in
 after a system switch to propagate session variables.
+
+## Meloetta dashboard
+
+Before the first Home Manager activation, stop the manual SSH tunnel with Ctrl+C in
+its terminal. Confirm that `ss -ltn 'sport = :8080'` shows no listener. As `monzey`,
+run `update -h` on gardevoir. The user service uses the existing SSH identity and
+requires a verified host key for `54.36.190.198` in known_hosts. It cannot answer prompts.
+
+After the next automatic login, check the tunnel without starting it manually.
+
+```sh
+systemctl --user status meloetta-dashboard.service
+journalctl --user -b -u meloetta-dashboard.service
+ss -ltn 'sport = :8080'
+```
+
+Confirm that the service is active and listens only on `127.0.0.1:8080`. Open
+[the dashboard](http://127.0.0.1:8080) and check that both the Bonsly and Meloetta
+workflow views load and show their respective data. Repeat after network recovery
+or a VPS restart. SSH probes every 30 seconds during inactivity and systemd retries
+15 seconds after SSH exits. To retry immediately after fixing a port or SSH error,
+run `systemctl --user restart meloetta-dashboard.service`.
