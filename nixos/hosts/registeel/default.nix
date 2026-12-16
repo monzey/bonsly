@@ -1,8 +1,5 @@
 {
-  imports = [
-    ../../modules/server.nix
-    ../../modules/meloetta.nix
-  ];
+  imports = [ ../../modules/server.nix ];
 
   networking.hostName = "registeel";
 }
