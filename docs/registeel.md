@@ -1,8 +1,9 @@
 # Guide d’exploitation de registeel
 
 Le profil `nixosConfigurations.registeel` installe le [socle NixOS serveur](server.md)
-avec OpenSSH, nftables et le compte `admin`. Meloetta suit la validation du
-socle. L’opérateur réalise l’installation et la recette en
+avec OpenSSH, nftables et le compte `admin`. Le [guide Meloetta](meloetta.md)
+décrit la mise en service après la validation du socle. L’opérateur réalise
+l’installation et la recette en
 [#6](https://github.com/monzey/arceus/issues/6).
 
 ## VPS OVHcloud
@@ -290,13 +291,13 @@ perte de données mesurée et le résultat avant de valider la mise en service.
 ## Répétitions et limites de la VM
 
 Depuis la racine de Bonsly, `./scripts/check.sh --server-vm` démarre le
-profil de #4 et un client sous QEMU. Le test couvre la recette SSH, le
-filtrage, la nouvelle connexion après activation d’essai, le retour en direct
-à la configuration de démarrage et le redémarrage après un essai sans
-persistance. Ce test démarre directement le noyau. Le contrôle Disko décrit
-dans la procédure d’installation prépare le disque virtuel et démarre par
-GRUB. La sélection d’une génération et la persistance restent à exercer
-lors de la recette.
+profil serveur et deux clients sous QEMU. Le test couvre la recette SSH depuis
+les deux postes de test, le filtrage IPv4 et IPv6, la nouvelle connexion
+après activation d’essai, le retour en direct à la configuration de démarrage
+et le redémarrage après un essai sans persistance. Ce test démarre directement
+le noyau. Le contrôle Disko décrit dans la procédure d’installation prépare
+le disque virtuel et démarre par GRUB. La sélection d’une génération et la
+persistance restent à exercer lors de la recette.
 
 En #6, l’opérateur valide sur le réseau réel la source de `gardevoir`, les
 routes, les familles IP, le filtrage fournisseur et la reconnexion après
