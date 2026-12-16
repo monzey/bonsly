@@ -21,7 +21,8 @@ de `sudo` sans mot de passe.
 ## Profil `registeel`
 
 Le module [`nixos/hosts/registeel/default.nix`](../nixos/hosts/registeel/default.nix)
-déclare le nom d’hôte et importe le socle serveur. La sortie
+déclare le nom d’hôte, importe le socle serveur et installe les instructions
+d’agent du compte `admin`. La sortie
 `nixosConfigurations.registeel` y ajoute les paramètres matériels et réseau
 du VPS OVHcloud. Elle utilise la clé publique de `gardevoir` et exige son
 IPv4 source dans `BONSLY_REGISTEEL_ADMIN_ADDRESS` lors du build de production.

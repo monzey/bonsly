@@ -40,7 +40,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit opencode config | `home-manager/configs/opencode/opencode.json` |
 | Edit Codex CLI wrapper | `home-manager/modules/codex/default.nix` |
 | Edit Codex settings and plugin choices | `~/.codex/config.toml` (managed manually and by Codex Desktop, outside Bonsly) |
-| Edit global ChatGPT/Codex agent guidance | `home-manager/configs/codex/AGENTS.md` + `home-manager/configs/codex/hosts/<host>.md` |
+| Edit global agent guidance and project discovery | `nixos/modules/agents/AGENTS.md` and `home-manager/configs/skills/discover-projects/`; installed by `home-manager/modules/agents/default.nix` (`muk`, `gardevoir`) and `nixos/modules/agents-host.nix` (`registeel`) |
 | Edit Grok CLI wrapper | `home-manager/modules/grok/default.nix` |
 | Edit shared RTK agent integrations (muk + gardevoir) | `home-manager/modules/rtk/default.nix`, imported by `home-manager/home.nix` |
 | Edit Claude Code launcher / update channel | `home-manager/modules/claude/default.nix` (shared native installation for terminal and Openvide) |
@@ -48,7 +48,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit desktop MIME associations | `home-manager/home.nix` (shared Firefox defaults) + `home-manager/hosts/{muk,gardevoir}.nix` (host handlers) |
 | Edit global caveman skills | `home-manager/modules/caveman/default.nix` |
 | Edit shared Ponytail skill (muk + gardevoir) | `home-manager/modules/ponytail/default.nix` |
-| Edit local shared agent skills (Openvide workflow) | `home-manager/configs/skills/` + `home-manager/modules/local-skills/default.nix` |
+| Edit local shared agent skills | `home-manager/configs/skills/` + `home-manager/modules/local-skills/default.nix` |
 | Edit Antigravity CLI config | `home-manager/configs/antigravity/` + `home-manager/modules/antigravity/default.nix` |
 | Edit Caelestia shell behaviour | `desktop/caelestia/` (see its `README.md`) |
 | Edit Openvide sets, worktrees, picker or agent handoff | `desktop/caelestia/openvide/AGENTS.md` |
@@ -131,8 +131,13 @@ Identify the actual machine before selecting a host output; see the migration no
 
 - Codex's native npm installation lives in `~/.codex-npm`. Do not wrap its static musl binary in
   `buildFHSEnv`/Bubblewrap: desktop-inherited capabilities prevent launch.
-- `~/.codex/AGENTS.md` is generated and read-only. Edit `home-manager/configs/codex/`;
-  a custom `CODEX_HOME` needs separate wiring. Codex settings remain in `~/.codex/config.toml` outside Bonsly.
+- Global agent guidance is `nixos/modules/agents/AGENTS.md`. Installation appends a
+  « Cet hôte » section for `muk`, `gardevoir` or `registeel`. Home Manager installs
+  that read-only file at `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, `~/.gemini/AGENTS.md`
+  and `~/.config/opencode/AGENTS.md`. The registeel profile installs the same paths
+  for `admin`. RTK appends its Codex section to the Codex copy on the Home Manager
+  hosts. A custom `CODEX_HOME` needs separate wiring. Codex settings remain in
+  `~/.codex/config.toml` outside Bonsly.
 - Keep the single native Claude installation at the upstream-managed `~/.local/bin/claude` symlink.
   Do not replace it with a Home Manager file or reinstall nixpkgs `claude-code`. Preserve unrelated
   mutable Claude settings when changing activation merges.

@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 let
   # The npm Linux binary is static musl; no FHS/Bubblewrap environment is needed.
@@ -24,10 +24,5 @@ in
 {
   config = {
     home.packages = [ codexWrapper ];
-
-    home.file.".codex/AGENTS.md".text =
-      builtins.readFile ../../configs/codex/AGENTS.md
-      + "\n"
-      + builtins.readFile (../../configs/codex/hosts + "/${config.bonsly.host}.md");
   };
 }
