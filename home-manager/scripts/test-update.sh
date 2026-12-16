@@ -68,8 +68,8 @@ grep -q -- "--flake $home/repo/nixos#registeel" "$log" || fail "flake"
 grep -q -- "--impure" "$log" || fail "impure"
 grep -q -- "--no-update-lock-file" "$log" || fail "lock file"
 grep -q "^build " "$log" || fail "build"
-grep -q "^test --store-path " "$log" || fail "test"
-grep -q "^boot --store-path " "$log" || fail "boot"
+grep -q "^test --store-path .*--no-reexec" "$log" || fail "test"
+grep -q "^boot --store-path .*--no-reexec" "$log" || fail "boot"
 grep -q "ssh -4 .*admin@54.36.190.198" "$log" || fail "fresh ssh"
 test_path=$(sed -n 's/^test --store-path \([^ ]*\).*/\1/p' "$log")
 boot_path=$(sed -n 's/^boot --store-path \([^ ]*\).*/\1/p' "$log")
@@ -82,7 +82,7 @@ prepare gardevoir 1
 printf 'BONSLY_REGISTEEL_ADMIN_ADDRESS=203.0.113.10\n' > "$home/.config/home-manager/.env"
 run_update
 [ "$rc" -ne 0 ] || fail "failed ssh should stop"
-grep -q "^test --store-path " "$log" || fail "test should run before ssh"
+grep -q "^test --store-path .*--no-reexec" "$log" || fail "test should run before ssh"
 grep -q "^boot " "$log" && fail "boot should not run after a failed ssh"
 grep -q "génération de démarrage est inchangée" "$home/err" || fail "rollback hint"
 rm -rf "$home"
