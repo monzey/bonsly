@@ -1,14 +1,19 @@
 { pkgs, nodes, ... }:
 
 let
-  # Public test fixture distributed with the pinned nixpkgs.
+  # Public test fixtures distributed with the pinned nixpkgs.
   inherit (import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs)
     snakeOilEd25519PrivateKey
     snakeOilEd25519PublicKey
+    snakeOilPrivateKey
+    snakeOilPublicKey
     ;
-  adminAddress = nodes.client.networking.primaryIPAddress;
-  otherAddress = "192.168.1.99";
-  serverAddress = nodes.server.networking.primaryIPAddress;
+  gardevoirIPv4 = nodes.gardevoir.networking.primaryIPAddress;
+  mukIPv4 = nodes.muk.networking.primaryIPAddress;
+  mukIPv6 = nodes.muk.networking.primaryIPv6Address;
+  otherIPv4 = "192.168.1.99";
+  otherIPv6 = nodes.gardevoir.networking.primaryIPv6Address;
+  sshPort = 2222;
 in
 {
   name = "bonsly-server";
@@ -18,9 +23,10 @@ in
   nodes.server = {
     imports = [ ../hosts/registeel ];
     bonsly.server = {
-      inherit adminAddress;
-      adminKeys = [ snakeOilEd25519PublicKey ];
+      adminAddresses = [ gardevoirIPv4 mukIPv4 mukIPv6 ];
+      adminKeys = [ snakeOilEd25519PublicKey snakeOilPublicKey ];
     };
+    services.openssh.ports = [ sshPort ];
     # Keep the module's root password lock instead of the test harness's empty password.
     users.users.root.hashedPasswordFile = null;
     users.users.root.openssh.authorizedKeys.keys = [ snakeOilEd25519PublicKey ];
@@ -35,33 +41,48 @@ in
     };
   };
 
-  nodes.client = {
+  nodes.gardevoir = {
     networking.interfaces.eth1.ipv4.addresses = [
-      { address = otherAddress; prefixLength = 24; }
+      { address = otherIPv4; prefixLength = 24; }
     ];
   };
+  nodes.muk = { };
 
   testScript = ''
     server.start(allow_reboot=True)
-    client.start()
+    gardevoir.start()
+    muk.start()
     server.wait_for_unit("multi-user.target")
     server.wait_for_unit("nftables.service")
     server.wait_for_unit("sshd.service")
-    client.wait_for_unit("multi-user.target")
+    gardevoir.wait_for_unit("multi-user.target")
+    muk.wait_for_unit("multi-user.target")
+
+    def ssh_command(family, source):
+        return (
+            f"ssh -{family} -b {source} -p ${toString sshPort} "
+            "-F /dev/null -o BatchMode=yes -o ConnectTimeout=5 "
+            "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
+            "-o IdentitiesOnly=yes -i /tmp/admin-key"
+        )
+
+    gardevoir_ssh = ssh_command(4, "${gardevoirIPv4}")
 
     with subtest("The server boots with the registeel hostname"):
         server.succeed("grep -Fx registeel /proc/sys/kernel/hostname")
 
-    with subtest("Administrative SSH uses the declared key and grants sudo"):
-        client.wait_until_succeeds("nc -4 -z -w 3 -s ${adminAddress} ${serverAddress} 22")
-        client.succeed("install -m 0600 ${snakeOilEd25519PrivateKey} /tmp/admin-key")
-        ssh = (
-            "ssh -4 -b ${adminAddress} -F /dev/null -o BatchMode=yes -o ConnectTimeout=5 "
-            "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
-            "-o IdentitiesOnly=yes -i /tmp/admin-key"
-        )
-        identity = client.succeed(f"{ssh} admin@registeel 'id -un && sudo -n id -u'")
-        assert identity.splitlines() == ["admin", "0"], identity
+    with subtest("Both clients reach admin SSH with their own key and can use sudo"):
+        gardevoir.succeed("install -m 0600 ${snakeOilEd25519PrivateKey} /tmp/admin-key")
+        muk.succeed("install -m 0600 ${snakeOilPrivateKey} /tmp/admin-key")
+        for client, ssh in (
+            (gardevoir, gardevoir_ssh),
+            (muk, ssh_command(4, "${mukIPv4}")),
+            (muk, ssh_command(6, "${mukIPv6}")),
+        ):
+            identity = client.wait_until_succeeds(
+                f"{ssh} admin@registeel 'id -un && sudo -n id -u'", timeout=60
+            )
+            assert identity.splitlines() == ["admin", "0"], identity
 
     with subtest("Root and password logins are disabled"):
         for setting in (
@@ -71,36 +92,35 @@ in
             "authenticationmethods publickey",
         ):
             server.succeed(f"sshd -T | grep -Fx '{setting}'")
-        client.fail(f"{ssh} root@registeel true")
-        client.fail(f"{ssh} -o PubkeyAuthentication=no admin@registeel true")
+        gardevoir.fail(f"{gardevoir_ssh} root@registeel true")
+        gardevoir.fail(f"{gardevoir_ssh} -o PubkeyAuthentication=no admin@registeel true")
         for user in ("admin", "root"):
             server.succeed(f"passwd -S {user} | cut -d ' ' -f 2 | grep -Fx L")
 
     with subtest("Other sources and application ports are blocked"):
-        client.succeed("ping -4 -c 1 -W 3 -I ${otherAddress} registeel")
-        client.fail("nc -4 -z -w 3 -s ${otherAddress} registeel 22")
-        client.succeed("ping -6 -c 1 -W 3 registeel")
-        client.fail("nc -6 -z -w 3 registeel 22")
+        for family, source in ((4, "${otherIPv4}"), (6, "${otherIPv6}")):
+            gardevoir.succeed(f"ping -{family} -c 1 -W 3 -I {source} registeel")
+            gardevoir.fail(f"nc -{family} -z -w 3 -s {source} registeel ${toString sshPort}")
         server.wait_for_open_port(8080, "127.0.0.1")
-        client.fail("nc -4 -z -w 3 -s ${adminAddress} registeel 8080")
+        gardevoir.fail("nc -4 -z -w 3 -s ${gardevoirIPv4} registeel 8080")
 
     with subtest("Trial activation keeps SSH access and the original boot configuration"):
         booted = server.succeed("readlink -f /run/booted-system").strip()
         profile = server.succeed("readlink -f /nix/var/nix/profiles/system || true")
         trial = f"{booted}/specialisation/trial/bin/switch-to-configuration test"
-        client.succeed(f"{ssh} admin@registeel 'sudo -n {trial}'")
-        client.succeed(f"{ssh} admin@registeel 'grep -Fx trial /etc/bonsly-trial && sudo -n true'")
+        gardevoir.succeed(f"{gardevoir_ssh} admin@registeel 'sudo -n {trial}'")
+        gardevoir.succeed(f"{gardevoir_ssh} admin@registeel 'grep -Fx trial /etc/bonsly-trial && sudo -n true'")
         assert server.succeed("readlink -f /nix/var/nix/profiles/system || true") == profile
 
-        client.succeed(f"{ssh} admin@registeel 'sudo -n {booted}/bin/switch-to-configuration test'")
-        client.succeed(f"{ssh} admin@registeel 'test ! -e /etc/bonsly-trial && sudo -n true'")
+        gardevoir.succeed(f"{gardevoir_ssh} admin@registeel 'sudo -n {booted}/bin/switch-to-configuration test'")
+        gardevoir.succeed(f"{gardevoir_ssh} admin@registeel 'test ! -e /etc/bonsly-trial && sudo -n true'")
 
-        client.succeed(f"{ssh} admin@registeel 'sudo -n {trial}'")
+        gardevoir.succeed(f"{gardevoir_ssh} admin@registeel 'sudo -n {trial}'")
         boot_id = server.succeed("cat /proc/sys/kernel/random/boot_id")
         server.reboot()
         server.wait_for_unit("nftables.service")
         server.wait_for_unit("sshd.service")
-        client.wait_until_succeeds(f"{ssh} admin@registeel 'test ! -e /etc/bonsly-trial && sudo -n true'")
+        gardevoir.wait_until_succeeds(f"{gardevoir_ssh} admin@registeel 'test ! -e /etc/bonsly-trial && sudo -n true'")
         assert server.succeed("cat /proc/sys/kernel/random/boot_id") != boot_id
         assert server.succeed("readlink -f /run/current-system").strip() == booted
   '';

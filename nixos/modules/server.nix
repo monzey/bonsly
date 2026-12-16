@@ -2,14 +2,24 @@
 
 let
   cfg = config.bonsly.server;
-  addressFamily = if lib.hasInfix ":" cfg.adminAddress then "ip6" else "ip";
+  addressType = lib.types.strMatching "([0-9]{1,3}\\.){3}[0-9]{1,3}|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*";
+  sshPorts = lib.concatMapStringsSep ", " toString config.services.openssh.ports;
 in
 {
   options.bonsly.server = {
     adminAddress = lib.mkOption {
-      type = lib.types.strMatching "([0-9]{1,3}\\.){3}[0-9]{1,3}|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*";
+      type = lib.types.nullOr addressType;
+      default = null;
       example = "192.0.2.10";
-      description = "Single source IPv4 or IPv6 address allowed to reach SSH.";
+      description = "Legacy single source address used when adminAddresses is unset.";
+    };
+
+    adminAddresses = lib.mkOption {
+      type = lib.types.nonEmptyListOf addressType;
+      default = lib.optional (cfg.adminAddress != null) cfg.adminAddress;
+      defaultText = lib.literalExpression "lib.optional (config.bonsly.server.adminAddress != null) config.bonsly.server.adminAddress";
+      example = [ "192.0.2.10" "2001:db8::10" ];
+      description = "Source IPv4 or IPv6 addresses allowed to reach SSH. Each entry is a single address.";
     };
 
     adminKeys = lib.mkOption {
@@ -34,9 +44,14 @@ in
     networking.nftables.enable = true;
     networking.firewall = {
       enable = true;
-      extraInputRules = ''
-        ${addressFamily} saddr ${cfg.adminAddress} tcp dport { ${lib.concatMapStringsSep ", " toString config.services.openssh.ports} } accept
-      '';
+      extraInputRules = lib.concatMapStrings (address:
+        let
+          family = if lib.hasInfix ":" address then "ip6" else "ip";
+        in
+        ''
+          ${family} saddr ${address} tcp dport { ${sshPorts} } accept
+        ''
+      ) cfg.adminAddresses;
     };
 
     users = {
