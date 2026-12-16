@@ -24,6 +24,7 @@
       registeel = nixpkgs.lib.nixosSystem {
         modules = [
           ./hosts/registeel
+          ./hosts/registeel/meloetta.nix
           ./hosts/registeel/vps.nix
           (diskoSource + "/module.nix")
           ({ pkgs, ... }: {

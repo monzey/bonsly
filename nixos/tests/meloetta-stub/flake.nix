@@ -1,12 +1,10 @@
 {
   description = "Pure stand-in for the private Meloetta flake in CI";
 
-  outputs = _: {
-    packages.x86_64-linux.default = builtins.derivation {
-      name = "meloetta-ci-stub";
-      system = "x86_64-linux";
-      builder = "/bin/sh";
-      args = [ "-c" "mkdir -p $out" ];
-    };
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+
+  outputs = { nixpkgs, ... }: {
+    packages.x86_64-linux.default =
+      nixpkgs.legacyPackages.x86_64-linux.writeShellScriptBin "meloetta" "exit 1";
   };
 }
