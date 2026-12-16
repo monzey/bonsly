@@ -15,6 +15,7 @@
     ./modules/caveman
     ./modules/ponytail
     ./modules/local-skills
+    ./modules/agents
     ./scripts/update.nix
     ./scripts/merge.nix
     ./scripts/nv.nix

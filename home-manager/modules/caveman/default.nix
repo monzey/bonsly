@@ -12,8 +12,7 @@ let
     "ultracave"
   ];
 
-  # Codex, OpenCode, Antigravity, Gemini CLI and Copilot read ~/.agents/skills.
-  # Grok and Claude Code only load their own user skill directory.
+  # Skill directories and the agents that read them: docs/agent-tools.md.
   roots = [
     ".agents/skills"
     ".grok/skills"

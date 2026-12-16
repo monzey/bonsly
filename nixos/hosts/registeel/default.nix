@@ -1,7 +1,7 @@
 {
   imports = [
     ../../modules/server.nix
-    ../../modules/meloetta.nix
+    ../../modules/agents-host.nix
   ];
 
   networking.hostName = "registeel";

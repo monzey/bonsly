@@ -46,3 +46,29 @@
   qui ne sont pas encore appliqués.
 - Si les fichiers locaux sont inaccessibles, l'indiquer et demander uniquement
   les informations nécessaires ; un chemin ne donne pas automatiquement accès.
+
+## Environnement
+
+- L'utilisateur des postes est `monzey`. Les hôtes Bonsly sont `muk`
+  (développement, Intel), `gardevoir` (personnel, AMD et NVIDIA) et
+  `registeel` (VPS NixOS, compte `admin`).
+- La section « Cet hôte », ajoutée à l'installation, nomme la machine sur
+  laquelle ce fichier est installé.
+- Le dépôt Bonsly contient `nixos/` et `home-manager/`. Le retrouver par le
+  checkout déjà ouvert ou avec le skill `discover-projects`. Ne pas supposer
+  de chemin.
+- Une fois ce dépôt ouvert : profil système `nixos/hosts/<hôte>/`. Sur `muk`
+  et `gardevoir` : profil utilisateur `home-manager/hosts/<hôte>.nix`, écrans
+  `home-manager/configs/hyprland/hosts/<hôte>.lua`.
+
+## Retrouver un projet
+
+Utiliser le skill `discover-projects` quand le nom ou la description d'un
+projet est connu, mais pas son checkout, ou quand il faut consulter un README,
+un AGENTS.md, une documentation ou un fichier source sans cloner.
+
+Le skill reconnaît d'abord les dépôts Git déjà présents par leur remote. Il
+n'interroge GitHub CLI que si aucun checkout local ne correspond. Ne pas créer
+de second clone et ne pas synchroniser les checkouts existants. Lire les
+fichiers du checkout retenu. Sans checkout local, les lire avec
+`discover-projects read`, qui interroge GitHub sans cloner.

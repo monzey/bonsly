@@ -1,5 +1,17 @@
 {
   "nodes": {
+    "agentGuidance": {
+      "flake": false,
+      "locked": {
+        "path": "../nixos/modules/agents",
+        "type": "path"
+      },
+      "original": {
+        "path": "../nixos/modules/agents",
+        "type": "path"
+      },
+      "parent": []
+    },
     "caelestia-cli": {
       "inputs": {
         "caelestia-shell": [
@@ -207,6 +219,7 @@
     },
     "root": {
       "inputs": {
+        "agentGuidance": "agentGuidance",
         "gh-nixpkgs": "gh-nixpkgs",
         "home-manager": "home-manager",
         "mcp-hub": "mcp-hub",
