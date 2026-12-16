@@ -11,19 +11,20 @@ Le profil reprend les [relevés du ticket #2](https://github.com/monzey/arceus/i
 
 | Point | Configuration |
 | --- | --- |
-| Système | VPS `x86_64-linux` livré sous Debian 13.6. Première installation NixOS 26.05 (`system.stateVersion = "26.05"`). |
-| Amorçage | BIOS avec GRUB sur le disque entier. La partition FAT de l’image Debian est remplacée par le partitionnement BIOS. |
-| Stockage | Disque unique de 100 Go. Disko écrit une table GPT avec 1 Mio de type BIOS Boot (`EF02`), puis une racine ext4 `registeel-root` sur le reste du disque. Le relevé confirme que les données du disque peuvent être effacées. |
-| Réseau | `ens3` reçoit par DHCP l’IPv4 `57.131.201.194/32` et la passerelle `57.131.201.1`. Le profil utilise les DNS annoncés par DHCP. L’IPv6 statique `2001:41d0:601:1100::9c7c/128` utilise `2001:41d0:601:1100::1` comme passerelle directement joignable sur le lien. |
+| Système | VPS `x86_64-linux` livré sous Debian 13.8. Première installation NixOS 26.05 (`system.stateVersion = "26.05"`). |
+| Amorçage | BIOS avec GRUB sur le disque entier. |
+| Stockage | Disque unique de 200 Go, vu sous `/dev/sda` avec une racine Debian ext4 sur `/dev/sda1`. Disko écrit une table GPT avec 1 Mio de type BIOS Boot (`EF02`), puis une racine ext4 `registeel-root` sur le reste du disque. Le relevé confirme que les données du disque peuvent être effacées. |
+| Réseau | `ens3` reçoit par DHCP l’IPv4 `54.36.190.198/32` et la passerelle `54.36.188.1`. Le profil utilise les DNS annoncés par DHCP. L’IPv6 statique `2001:41d0:404:200::aaf3/128` utilise `2001:41d0:404:200::1` comme passerelle directement joignable sur le lien (`GatewayOnLink`). |
 | Administration | `admin` sur TCP 22, depuis la seule IPv4 source de `gardevoir` relevée en #2. Le profil importe la clé publique installée sur ce poste. L’accès depuis le bureau sera traité séparément. |
 
-Dans l’espace client OVHcloud, ouvrir **Bare Metal Cloud → VPS** et
-sélectionner l’instance. Vérifier la **Console KVM**, les règles réseau
-éventuelles du fournisseur et l’accès au mode rescue dans les actions de
-la vue d’ensemble. Prévoir TCP 22 depuis la source IPv4 confirmée pour
-Debian, l’installateur et le système final. Pour quitter le rescue, utiliser
-le redémarrage normal dans l’espace client avec l’option rescue décochée.
-Les noms de périphériques peuvent changer dans le rescue.
+En #6, avant l’installation, ouvrir **Bare Metal Cloud → VPS** dans l’espace
+client OVHcloud et sélectionner l’instance de remplacement par son IPv4.
+Confirmer l’accès à la **Console KVM** ou au mode rescue depuis les actions
+de la vue d’ensemble. Vérifier les règles réseau éventuelles du fournisseur
+et prévoir TCP 22 depuis la source IPv4 confirmée pour Debian, l’installateur
+et le système final. Pour quitter le rescue, utiliser le redémarrage normal
+dans l’espace client avec l’option rescue décochée. Les noms de périphériques
+peuvent changer dans le rescue.
 [Mode rescue OVHcloud](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/rescue) · [IPv6 OVHcloud](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/configure-ipv6)
 
 ## Construire la révision de production
@@ -75,7 +76,7 @@ dans `build_dir` jusqu’à la fin de l’installation.
    même accès dans la seconde phase.
 
    ```sh
-   vps=57.131.201.194
+   vps=54.36.190.198
    cle_installation='<chemin de la clé SSH autorisée sur Debian>'
    ssh -4 -i "$cle_installation" "debian@$vps" \
      'sudo -n id -u && printf "%s\n" "${SSH_CONNECTION%% *}"'
@@ -98,7 +99,9 @@ dans `build_dir` jusqu’à la fin de l’installation.
 
 4. Vérifier l’empreinte SSH de l’installateur via la console et ouvrir une
    session `root` dans l’installateur. Y exécuter les commandes suivantes.
-   Comparer le lien et sa cible avec le disque de 100 Go relevé sous Debian.
+   Comparer le lien et sa cible avec le disque de 200 Go relevé sous Debian.
+   Le lien `by-id` ci-dessous est celui déclaré dans
+   [`disk.nix`](../nixos/hosts/registeel/disk.nix).
    Vérifier la taille, le modèle et le numéro de série lorsque celui-ci est
    disponible. Confirmer le mode BIOS et l’autorisation d’effacer le disque.
    Suspendre l’installation si le lien manque ou si l’identité du disque
@@ -164,7 +167,7 @@ tous deux vers cette génération.
    suivre le [retour arrière](#retour-arrière).
 
    ```sh
-   hote=57.131.201.194
+   hote=54.36.190.198
    port=22
    ssh -4 -o ControlMaster=no -o ControlPath=none -p "$port" "admin@$hote" \
      'id -un && sudo -n id -u && readlink -f /run/current-system'
