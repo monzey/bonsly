@@ -42,5 +42,7 @@ in
   };
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  # `update -v` copie la fermeture en tant que admin. trusted-users équivaut à root.
+  nix.settings.trusted-users = [ "admin" ];
   system.stateVersion = "26.05";
 }

@@ -18,10 +18,9 @@ L’input `meloetta` du flake NixOS pointe sur le dépôt privé
 `git+ssh://git@github.com/monzey/meloetta.git?ref=refs/tags/v0.0.2`
 (révision `a6bfbb5`, celle du déploiement précédent). Nix le récupère en SSH
 dès l’évaluation. Le compte qui lance `nix build` doit pouvoir joindre
-`git@github.com`. Sur le VPS, `admin` n’a pas cette clé : construire sur
-`gardevoir` et copier la fermeture (`nix copy --to`), ou poser une deploy key
-en lecture sur ce compte avant le build décrit dans
-[registeel.md](registeel.md#déployer-une-nouvelle-révision).
+`git@github.com`. Sur le VPS, `admin` n’a pas cette clé. Depuis `gardevoir`, `update -v`
+construit le profil et copie la fermeture. Voir
+[déployer une nouvelle révision](registeel.md#déployer-une-nouvelle-révision).
 
 `nixos/flake.nix` affecte
 `meloetta.packages.${system}.default` à `services.meloetta.package`.
