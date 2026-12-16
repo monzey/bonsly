@@ -1,97 +1,142 @@
 # Guide d’exploitation de registeel
 
-Le premier lot livre le [socle NixOS serveur](server.md) avec OpenSSH, nftables
-et le compte `admin`. Le [guide Meloetta](meloetta.md) décrit la mise en
-service après la validation du socle.
-Aujourd’hui, le module `registeel` est utilisé par le test VM. La sortie
-`nixosConfigurations.registeel` et le partitionnement réel sont à livrer en
-[#7](https://github.com/monzey/arceus/issues/7). Les opérations sur le VPS
-relèvent de la recette opérateur en [#6](https://github.com/monzey/arceus/issues/6).
+Le profil `nixosConfigurations.registeel` installe le [socle NixOS serveur](server.md)
+avec OpenSSH, nftables et le compte `admin`. Le [guide Meloetta](meloetta.md)
+décrit la mise en service après la validation du socle. L’opérateur réalise
+l’installation et la recette en
+[#6](https://github.com/monzey/arceus/issues/6).
 
-## Paramètres à reporter en #7
+## VPS OVHcloud
 
-Partir des relevés confirmés dans [#2](https://github.com/monzey/arceus/issues/2).
-L’offre OVHcloud VPS-3, l’architecture `x86_64-linux` et l’installation via
-`nixos-anywhere` restent à confirmer.
+Le profil reprend les [relevés du ticket #2](https://github.com/monzey/arceus/issues/2).
 
-| Point | À renseigner dans le profil ou dans ce guide en #7 |
+| Point | Configuration |
 | --- | --- |
-| Instance et démarrage | Offre, architecture, mode BIOS ou UEFI, chargeur et pilotes nécessaires au démarrage. |
-| Stockage | Identifiant stable du disque cible (par exemple sous `/dev/disk/by-id/`), taille, volumes à préserver, dispositions Disko et montages, dont l’ESP si nécessaire. |
-| Réseau | Interface, adresses et préfixes IPv4/IPv6, DHCP ou statique, passerelles, DNS et règles du pare-feu fournisseur. Préciser les ports et les sources attendus pour chaque chemin d’accès retenu. |
-| Administration | Nom ou IP et port SSH, clés **publiques** validées de `gardevoir` et `muk` dans `bonsly.server.adminKeys`. Reporter dans `bonsly.server.adminAddresses` chaque adresse source IPv4 ou IPv6 vue par le VPS sur les chemins confirmés en #2. Documenter le VPN, le NAT ou le bastion utilisé le cas échéant. |
-| Installation et secours | Image de départ, compte et port SSH provisoires, privilèges, chemin `kexec` ou démarrage direct de l’installateur. Décrire l’accès depuis l’espace client à la console et au rescue ainsi que le retour au démarrage sur disque. |
-| Révision et état | SHA de Bonsly et de `nixos-anywhere`, constructeur compatible avec l’architecture cible, `system.stateVersion` correspondant à la première installation et inventaire des données à préserver. |
+| Système | VPS `x86_64-linux` livré sous Debian 13.8. Première installation NixOS 26.05 (`system.stateVersion = "26.05"`). |
+| Amorçage | BIOS avec GRUB sur le disque entier. |
+| Stockage | Disque unique de 200 Go, vu sous `/dev/sda` avec une racine Debian ext4 sur `/dev/sda1`. Disko écrit une table GPT avec 1 Mio de type BIOS Boot (`EF02`), puis une racine ext4 `registeel-root` sur le reste du disque. Le relevé confirme que les données du disque peuvent être effacées. |
+| Réseau | `ens3` reçoit par DHCP l’IPv4 `54.36.190.198/32` et la passerelle `54.36.188.1`. Le profil utilise les DNS annoncés par DHCP. L’IPv6 statique `2001:41d0:404:200::aaf3/128` utilise `2001:41d0:404:200::1` comme passerelle directement joignable sur le lien (`GatewayOnLink`). |
+| Administration | `admin` sur TCP 22, depuis la seule IPv4 source de `gardevoir` relevée en #2. Le profil importe la clé publique installée sur ce poste. L’accès depuis le bureau sera traité séparément. |
+
+En #6, avant l’installation, ouvrir **Bare Metal Cloud → VPS** dans l’espace
+client OVHcloud et sélectionner l’instance de remplacement par son IPv4.
+Confirmer l’accès à la **Console KVM** ou au mode rescue depuis les actions
+de la vue d’ensemble. Vérifier les règles réseau éventuelles du fournisseur
+et prévoir TCP 22 depuis la source IPv4 confirmée pour Debian, l’installateur
+et le système final. Pour quitter le rescue, utiliser le redémarrage normal
+dans l’espace client avec l’option rescue décochée. Les noms de périphériques
+peuvent changer dans le rescue.
+[Mode rescue OVHcloud](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/rescue) · [IPv6 OVHcloud](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/configure-ipv6)
+
+## Construire la révision de production
+
+Depuis la racine d’une copie Git approuvée de Bonsly, utiliser un constructeur
+`x86_64-linux` avec Nix et les flakes activés. Saisir l’IPv4 source de
+`gardevoir` relevée en #2. Le profil exige une IPv4 unique via
+`BONSLY_REGISTEEL_ADMIN_ADDRESS` et `--impure`. Garder la valeur et les
+artefacts de production hors du Git public, du cache public et des journaux
+partagés. L’adresse figure dans les règles nftables du système construit.
+
+```sh
+revision='<SHA Git complet de Bonsly>'
+flake="git+file://$(pwd -P)?rev=$revision&dir=nixos"
+systeme="$flake#nixosConfigurations.registeel.config.system.build"
+printf 'IPv4 source confirmée de gardevoir : ' >&2
+IFS= read -r BONSLY_REGISTEEL_ADMIN_ADDRESS
+export BONSLY_REGISTEEL_ADMIN_ADDRESS
+
+build_dir=$(mktemp -d) &&
+  nix build --impure --no-update-lock-file --out-link "$build_dir/system" \
+    --print-out-paths "$systeme.toplevel" &&
+  nix build --impure --no-update-lock-file --out-link "$build_dir/disko" \
+    --print-out-paths "$systeme.diskoScript"
+```
+
+Utiliser un chemin absolu de dépôt sans espaces. Consigner le SHA de Bonsly,
+le SHA de `nixos-anywhere` et les chemins store obtenus. Garder les liens
+dans `build_dir` jusqu’à la fin de l’installation.
 
 ## Première installation
 
-1. Confirmer l’instance et vérifier l’accès à la console et au rescue avant
-   l’intervention. Confirmer l’architecture (`uname -m`) et le mode de
-   démarrage (présence de `/sys/firmware/efi` sous Linux en mode UEFI).
-   Dans l’environnement qui effectuera le partitionnement, comparer
-   `lsblk -o NAME,PATH,SIZE,MODEL,SERIAL,TYPE,MOUNTPOINTS` et les liens de
-   `/dev/disk/by-id/` avec le disque déclaré à Disko. Suspendre l’installation
-   si l’identification du disque ou la sauvegarde de son contenu reste incertaine.
-2. Préparer l’image Linux initiale du fournisseur ou démarrer l’installateur
-   NixOS. Vérifier la connexion SSH provisoire, l’empreinte d’hôte par un
-   canal indépendant et les privilèges (`root` ou compte avec `sudo -n`).
-   Confirmer le support de `kexec` et la connectivité dans l’installateur.
-   Si `kexec` est indisponible, démarrer directement un installateur NixOS
-   par la méthode confirmée chez le fournisseur et vérifier son accès SSH.
-   Si l’identifiant du disque reste à vérifier après `kexec`, valider en #7
-   une procédure en phases séparées qui permet de se reconnecter à
-   l’installateur avant de lancer `disko`, ou démarrer directement sur
-   l’installateur pour faire ce contrôle.
-   [Prérequis de nixos-anywhere](https://nix-community.github.io/nixos-anywhere/)
-3. Depuis la racine d’une copie approuvée de Bonsly, sur un constructeur
-   compatible avec la cible et avec les flakes activés, construire le système
-   pour le SHA complet revu.
-   Consigner le SHA de Bonsly (qui fixe `nixos/flake.lock`) et le chemin
-   résultant. Utiliser un chemin absolu de dépôt sans espaces.
+1. Construire les deux artefacts sur le poste de déploiement. Répéter le
+   partitionnement et l’amorçage BIOS en VM jetable. Disko substitue les
+   disques QEMU au chemin du VPS et le contrôle utilise une identité SSH
+   fictive. [Test Disko avec nixos-anywhere](https://nix-community.github.io/nixos-anywhere/quickstart.html)
 
    ```sh
-   revision='<SHA Git complet de Bonsly>'
-   flake="git+file://$(pwd -P)?rev=$revision&dir=nixos"
-   nix build --no-update-lock-file --no-link --print-out-paths \
-     "$flake#nixosConfigurations.registeel.config.system.build.toplevel"
+   nix build --no-update-lock-file --no-link -L "$flake#checks.x86_64-linux.registeel-install"
    ```
 
-4. Répéter le partitionnement en VM jetable. Si nécessaire, préparer une
-   variante qui substitue l’identifiant du disque virtuel à celui du disque
-   physique. L’identification du disque réel et son amorçage se vérifient chez
-   le fournisseur. [Test Disko avec nixos-anywhere](https://nix-community.github.io/nixos-anywhere/quickstart.html)
+2. Depuis `gardevoir`, vérifier l’empreinte SSH de Debian via la KVM, puis
+   l’accès `debian` sur IPv4, le résultat `0` de `sudo -n id -u` et la
+   concordance de l’adresse source vue par Debian avec la valeur du build.
+   Confirmer `uname -m`, l’amorçage BIOS (absence de `/sys/firmware/efi`)
+   et l’inventaire des disques avant de démarrer l’installateur. Vérifier
+   que Debian dispose de `tar`, `cpio`, `setsid` et de `curl` ou `wget`.
+   Utiliser la clé SSH déjà autorisée sur Debian avec `-i` pour retrouver le
+   même accès dans la seconde phase.
 
    ```sh
-   installer='github:nix-community/nixos-anywhere/<SHA Git complet>'
-   nix run "$installer" -- --flake "$flake#registeel" --vm-test
+   vps=54.36.190.198
+   cle_installation='<chemin de la clé SSH autorisée sur Debian>'
+   ssh -4 -i "$cle_installation" "debian@$vps" \
+     'sudo -n id -u && printf "%s\n" "${SSH_CONNECTION%% *}"'
    ```
 
-5. Lors de l’intervention #6, après validation du disque et des sauvegardes,
-   lancer l’installation depuis le poste de déploiement avec les mêmes
-   références. **Cette commande efface les partitions ciblées par Disko.**
-   Adapter le port et la méthode de démarrage aux valeurs confirmées en #7.
-
-   ```sh
-   cible_installation='<compte provisoire>@<adresse installateur>'
-   port_installation='<port SSH provisoire>'
-   nix run "$installer" -- --flake "$flake#registeel" --build-on local \
-     --target-host "$cible_installation" --ssh-port "$port_installation"
-   ```
-
-6. Au premier démarrage, vérifier la nouvelle empreinte SSH par le canal de
-   confiance prévu en #7 avant de mettre à jour `known_hosts`. Par exemple,
-   après ce démarrage, le rescue peut monter la racine installée et lire
-   l’empreinte de la clé **publique** d’hôte. Passer au compte `admin`, faire
-   la recette depuis les deux postes et retirer les accès et ouvertures
-   temporaires de l’installateur. Consigner le SHA et la première génération
-   validée. L’installation écrit d’emblée la première génération de boot.
-   L’essai ci-dessous s’applique après ce premier démarrage.
+3. Démarrer l’installateur via `kexec` seul. Si `kexec` échoue ou si
+   l’installateur perd la connectivité, reprendre la main via la KVM. Avant
+   de poursuivre, confirmer le moyen de démarrer directement un installateur
+   NixOS chez OVHcloud et d’y configurer l’accès provisoire `root` par clé.
+   La commande de l’étape 5 convient aussi à cet installateur.
    [Options de nixos-anywhere](https://nix-community.github.io/nixos-anywhere/reference.html)
+
+   ```sh
+   installer='github:nix-community/nixos-anywhere/58bdb570377fd6e8b6c59132daa649617d19833e'
+   nix run "$installer" -- --phases kexec --build-on local \
+     --store-paths "$build_dir/disko" "$build_dir/system" \
+     --target-host "debian@$vps" --ssh-port 22 --post-kexec-ssh-port 22 \
+     -i "$cle_installation"
+   ```
+
+4. Vérifier l’empreinte SSH de l’installateur via la console et ouvrir une
+   session `root` dans l’installateur. Y exécuter les commandes suivantes.
+   Comparer le lien et sa cible avec le disque de 200 Go relevé sous Debian.
+   Le lien `by-id` ci-dessous est celui déclaré dans
+   [`disk.nix`](../nixos/hosts/registeel/disk.nix).
+   Vérifier la taille, le modèle et le numéro de série lorsque celui-ci est
+   disponible. Confirmer le mode BIOS et l’autorisation d’effacer le disque.
+   Suspendre l’installation si le lien manque ou si l’identité du disque
+   reste incertaine.
+
+   ```sh
+   disque=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi0-0-0-0
+   lsblk -o NAME,PATH,SIZE,MODEL,SERIAL,TYPE,MOUNTPOINTS
+   test -b "$disque" && readlink -f "$disque" &&
+     lsblk -d -o NAME,PATH,SIZE,MODEL,SERIAL,TYPE "$disque"
+   ```
+
+5. Depuis `gardevoir`, passer à `disko,install,reboot` avec les artefacts
+   validés. **Cette commande efface le disque sélectionné à l’étape 4.**
+
+   ```sh
+   nix run "$installer" -- --phases disko,install,reboot --build-on local \
+     --store-paths "$build_dir/disko" "$build_dir/system" \
+     --target-host "root@$vps" --ssh-port 22 -i "$cle_installation"
+   ```
+
+6. Vérifier la nouvelle empreinte SSH via un canal de confiance avant de
+   mettre à jour `known_hosts`. Après un premier démarrage, le rescue peut
+   monter la racine installée et lire l’empreinte de la clé publique d’hôte.
+   Faire la recette depuis `gardevoir`, retirer les ouvertures temporaires
+   et consigner le SHA et la première génération validée. Elle est écrite
+   au premier déploiement. La procédure d’essai suivante s’applique aux
+   révisions ultérieures.
 
 ## Déployer une nouvelle révision
 
-Préparer un checkout approuvé accessible à `admin` et à `root` sur `registeel`.
-Reprendre la référence `flake` ci-dessus avec le SHA complet revu. Conserver
+Préparer un checkout approuvé accessible à `admin` sur `registeel`.
+Reprendre les variables `flake` et `systeme` avec le SHA complet revu et saisir à nouveau
+`BONSLY_REGISTEEL_ADMIN_ADDRESS` avant de construire. Conserver
 la première session SSH, la console et la génération de retour jusqu’à la fin
 de la recette. Relever le numéro de la dernière génération validée dans la
 liste des générations et son chemin au moyen des liens ci-dessous. Avant
@@ -107,7 +152,7 @@ tous deux vers cette génération.
    sudo nixos-rebuild list-generations
    readlink -f /run/current-system
    readlink -f /nix/var/nix/profiles/system
-   nixos-rebuild build --flake "$flake#registeel" --no-update-lock-file &&
+   nix build --impure --no-update-lock-file "$systeme.toplevel" &&
      candidate=$(readlink -f result) && printf '%s\n' "$candidate"
    ```
 
@@ -123,22 +168,23 @@ tous deux vers cette génération.
    suivre le [retour arrière](#retour-arrière).
 
    ```sh
-   hote='<nom ou adresse de registeel>'
-   port='<port SSH de production>'
-   ssh -o ControlMaster=no -o ControlPath=none -p "$port" "admin@$hote" \
+   hote=54.36.190.198
+   port=22
+   ssh -4 -o ControlMaster=no -o ControlPath=none -p "$port" "admin@$hote" \
      'id -un && sudo -n id -u && readlink -f /run/current-system'
    ```
 
 3. Après la réussite de la recette depuis cette deuxième connexion,
-   enregistrer la même révision pour le prochain démarrage. Reprendre les
-   variables `flake` et `candidate` dans la première session. Après
+   enregistrer le candidat testé pour le prochain démarrage. Reprendre la
+   variable `candidate` dans la première session. Après
    redémarrage, refaire la recette depuis une nouvelle connexion et comparer
    `/run/booted-system` et `/run/current-system` au chemin attendu. Consigner
    le SHA, le numéro de génération, le chemin store et le résultat.
 
    ```sh
-   sudo nixos-rebuild boot --flake "$flake#registeel" --no-update-lock-file &&
-     test "$(readlink -f /nix/var/nix/profiles/system)" = "$candidate" &&
+   profil=/nix/var/nix/profiles/system
+   sudo nix-env --profile "$profil" --set "$candidate" &&
+     sudo "$profil/bin/switch-to-configuration" boot &&
      sudo systemctl reboot
    ```
 
@@ -146,17 +192,20 @@ tous deux vers cette génération.
 
 ## Recette
 
-- Depuis `gardevoir` et `muk`, vérifier l’empreinte attendue, la connexion
+- Depuis `gardevoir` en IPv4, vérifier l’empreinte attendue, la connexion
   avec la clé prévue, `id -un` égal à `admin` et `sudo -n id -u` égal à
   `0`. Sur le chemin autorisé, vérifier le refus de `root` et des tentatives
   sans clé, ainsi que les valeurs de `PermitRootLogin`,
   `PasswordAuthentication` et `KbdInteractiveAuthentication` avec
   `sudo sshd -T`.
-- Pour chaque famille IP présente, vérifier SSH depuis chaque source autorisée
-  et son blocage depuis une source routable exclue. SSH est le seul port
-  entrant de service prévu au premier lot. Tester les ports sur le réseau
+- Vérifier le refus de TCP 22 depuis une autre source IPv4 et depuis une
+  source IPv6 routable. SSH est le seul port entrant de service prévu au
+  premier lot. Tester les ports sur le réseau
   retenu (par exemple `nc -vz -w 3 "$hote" "$port"`) et comparer aux écoutes
   de `sudo ss -lntup` et aux règles des pare-feu NixOS et fournisseur.
+- Sur le VPS, vérifier `ip -4 addr show dev ens3`, `ip -6 addr show dev ens3`,
+  `ip -4 route show default`, `ip -6 route show default` et
+  `resolvectl status ens3`. Comparer les résultats au tableau OVHcloud.
 - Confirmer le nom `registeel`, l’état `active` de `sshd.service` et
   `nftables.service` avec `systemctl status`, les échecs éventuels avec
   `systemctl --failed` et les erreurs avec `sudo journalctl -b -p err`.
@@ -184,8 +233,8 @@ tous deux vers cette génération.
 - **SSH indisponible ou démarrage en échec.** Par la console, sélectionner la
   génération validée dans le menu du chargeur. Après avoir retrouvé SSH,
   appliquer la procédure précédente pour la remettre par défaut. Si le
-  chargeur échoue, démarrer le rescue, monter la racine et les partitions de
-  boot selon la fiche #7. Depuis un média de secours NixOS, `nixos-enter
+  chargeur échoue, démarrer le rescue, identifier le disque et monter la
+  partition `registeel-root` sous `/mnt`. Depuis un média de secours NixOS, `nixos-enter
   --root /mnt` permet d’intervenir dans le système monté sous `/mnt`. Remettre
   la génération validée au démarrage puis quitter le rescue. En cas de perte
   du disque, reconstruire l’hôte. Les mots de passe locaux sont verrouillés.
@@ -197,7 +246,7 @@ tous deux vers cette génération.
 ## Récupération du système et restauration des données
 
 **Système et accès.** Garder hors du VPS la révision Git validée (avec le
-`flake.lock`), la fiche matériel/réseau, le journal des générations, les
+`flake.lock`), l’IPv4 source d’administration, le journal des générations, les
 empreintes SSH d’hôte et le moyen de rétablir l’accès fournisseur. Les clés
 privées d’administration restent sur les postes et dans leur sauvegarde
 chiffrée. Si une clé est perdue, remettre une nouvelle clé publique dans le
@@ -242,17 +291,15 @@ perte de données mesurée et le résultat avant de valider la mise en service.
 ## Répétitions et limites de la VM
 
 Depuis la racine de Bonsly, `./scripts/check.sh --server-vm` démarre le
-profil de #4 et deux clients sous QEMU. Le test couvre la recette SSH depuis
+profil serveur et deux clients sous QEMU. Le test couvre la recette SSH depuis
 les deux postes de test, le filtrage IPv4 et IPv6, la nouvelle connexion
-après activation d’essai, le retour en direct à la configuration de
-démarrage et le redémarrage après un essai sans
-persistance. Le test démarre directement le noyau. La sélection des
-générations dans un chargeur et la persistance via `nixos-rebuild boot` sont
-à répéter en VM avec un chargeur dès que #7 fournit le profil complet. Le
-test Disko dépend aussi de cette configuration.
+après activation d’essai, le retour en direct à la configuration de démarrage
+et le redémarrage après un essai sans persistance. Ce test démarre directement
+le noyau. Le contrôle Disko décrit dans la procédure d’installation prépare
+le disque virtuel et démarre par GRUB. La sélection d’une génération et la
+persistance restent à exercer lors de la recette.
 
-En #6, l’opérateur valide sur le réseau réel les sources de `gardevoir` et
-`muk`, les routes, les familles IP, le filtrage fournisseur et la reconnexion
-après redémarrage. L’identification du disque, le démarrage de l’installateur,
-la console ou le rescue et la sélection d’une génération depuis cette
-console dépendent de l’instance réelle.
+En #6, l’opérateur valide sur le réseau réel la source de `gardevoir`, les
+routes, les familles IP, le filtrage fournisseur et la reconnexion après
+redémarrage. L’identification du disque, le démarrage de l’installateur,
+la console et le rescue se vérifient sur l’instance OVHcloud.
