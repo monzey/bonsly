@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
       - run: ./scripts/check.sh --nix --stub-meloetta
-      - run: nix build --no-link ./nixos#checks.x86_64-linux.registeel ./nixos#checks.x86_64-linux.registeel-disko
+      - run: nix build --no-link --override-input meloetta path:$PWD/nixos/tests/meloetta-stub ./nixos#checks.x86_64-linux.registeel ./nixos#checks.x86_64-linux.registeel-disko
 
   nixos-server:
     runs-on: ubuntu-24.04
