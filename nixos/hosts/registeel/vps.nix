@@ -19,14 +19,14 @@ in
   services.resolved.enable = true;
   systemd.network.networks."10-ens3" = {
     matchConfig.Name = "ens3";
-    address = [ "2001:41d0:601:1100::9c7c/128" ];
+    address = [ "2001:41d0:404:200::aaf3/128" ];
     networkConfig = {
       DHCP = "ipv4";
       IPv6AcceptRA = false;
     };
     routes = [ {
       Destination = "::/0";
-      Gateway = "2001:41d0:601:1100::1";
+      Gateway = "2001:41d0:404:200::1";
       GatewayOnLink = true;
     } ];
   };
