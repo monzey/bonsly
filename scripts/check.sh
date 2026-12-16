@@ -19,7 +19,7 @@ Options:
   --scripts         Run Python unit tests, shell syntax checks, and Openvide layout tests
   --rust            Run Openvide Rust tests (desktop/caelestia/openvide/codex)
   --nix             Evaluate the NixOS and Home Manager configurations with test data for registeel
-  --stub-meloetta   Override the private meloetta Home Manager input with a pure local stub during --nix
+  --stub-meloetta   Override the private meloetta inputs (NixOS, Home Manager) with nixos/tests/meloetta-stub during --nix
   --server-vm       Run the NixOS server baseline test in QEMU
   --meloetta-vm     Run the NixOS Meloetta service test in QEMU
   --all             Run --scripts, --rust, --nix, --server-vm, and --meloetta-vm
@@ -87,34 +87,19 @@ if $run_nix; then
   nix eval --raw ./nixos#nixosConfigurations.gardevoir.config.system.build.toplevel.drvPath
   printf '\n'
 
-  echo "==> NixOS flake evaluation (registeel with test SSH credentials)"
-  nix eval --raw ./nixos#checks.x86_64-linux.registeel.drvPath
-  printf '\n'
-
-  hm_args=()
-  stub_dir=""
+  stub_args=()
   if $stub_meloetta; then
-    stub_dir="$(mktemp -d)"
-    trap 'rm -rf -- "$stub_dir"' EXIT
-    cat > "$stub_dir/flake.nix" <<'NIX'
-{
-  outputs = _: {
-    packages.x86_64-linux.default = builtins.derivation {
-      name = "meloetta-ci-stub";
-      system = "x86_64-linux";
-      builder = "/bin/sh";
-      args = [ "-c" "mkdir -p $out" ];
-    };
-  };
-}
-NIX
-    hm_args=(--override-input meloetta "path:$stub_dir")
+    stub_args=(--override-input meloetta "path:$PWD/nixos/tests/meloetta-stub")
   fi
 
-  echo "==> Home Manager flake evaluation (monzey@muk, monzey@gardevoir)"
-  nix eval --raw "${hm_args[@]}" "./home-manager#homeConfigurations.monzey@muk.activationPackage.drvPath"
+  echo "==> NixOS flake evaluation (registeel with test SSH credentials)"
+  nix eval --raw "${stub_args[@]}" ./nixos#checks.x86_64-linux.registeel.drvPath
   printf '\n'
-  nix eval --raw "${hm_args[@]}" "./home-manager#homeConfigurations.monzey@gardevoir.activationPackage.drvPath"
+
+  echo "==> Home Manager flake evaluation (monzey@muk, monzey@gardevoir)"
+  nix eval --raw "${stub_args[@]}" "./home-manager#homeConfigurations.monzey@muk.activationPackage.drvPath"
+  printf '\n'
+  nix eval --raw "${stub_args[@]}" "./home-manager#homeConfigurations.monzey@gardevoir.activationPackage.drvPath"
   printf '\n'
 fi
 
