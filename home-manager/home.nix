@@ -17,6 +17,7 @@
     ./modules/local-skills
     ./modules/agents
     ./scripts/update.nix
+    ./scripts/install-registeel.nix
     ./scripts/merge.nix
     ./scripts/nv.nix
     ./scripts/update-notifier.nix

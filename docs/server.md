@@ -29,6 +29,7 @@ IPv4 source dans `BONSLY_REGISTEEL_ADMIN_ADDRESS` lors du build de production.
 Le profil fournit cette seule adresse via `bonsly.server.adminAddress`. La
 valeur reste hors du dépôt public, dans `~/.config/home-manager/.env`.
 Depuis `gardevoir`, `update -v` la lit et déploie cette configuration.
+`install-registeel -i` fait la première installation depuis Debian 13.
 
 Le [guide d’exploitation de `registeel`](registeel.md) couvre l’installation,
 le déploiement, la recette, le retour arrière et la restauration.

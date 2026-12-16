@@ -62,6 +62,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit muk gh-dash workspace shortcut | `home-manager/configs/hyprland/scripts/gh-dash-set.sh` + `home-manager/configs/hyprland/hosts/muk.lua`; checks in the gh-dash README |
 | Edit gh-dash (muk only) | `home-manager/configs/gh-dash/config.yml`, installed by `home-manager/hosts/muk.nix` |
 | Edit update/merge scripts | `home-manager/scripts/<name>.nix` |
+| Install registeel from Debian 13 | `home-manager/scripts/install-registeel.sh` |
 | Edit MCP servers | `home-manager/configs/mcphub/servers.json` |
 | Edit NixOS services | `nixos/configuration.nix` (systemd, networking, etc.) |
 | Edit the NixOS server baseline | `nixos/modules/server.nix` and `nixos/tests/server.nix` |
@@ -92,6 +93,7 @@ update -s       # NixOS switch (sudo)
 update -r       # Hyprland reload only
 update -hsr     # All three
 update -v       # Deploy registeel from gardevoir (build, test, fresh SSH, boot)
+install-registeel -i cle  # Install registeel from Debian 13 (kexec, then effacer)
 ```
 
 For verification without activation (or inside an isolated workspace/CI), use `./scripts/check.sh`
