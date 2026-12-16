@@ -70,10 +70,14 @@ if $run_scripts; then
     scripts/check.sh \
     desktop/caelestia/openvide/scripts/openvide.sh \
     desktop/caelestia/openvide/scripts/agent-menu.sh \
-    home-manager/configs/hyprland/scripts/gh-dash-set.sh
+    home-manager/configs/hyprland/scripts/gh-dash-set.sh \
+    home-manager/scripts/install-registeel.sh
 
   echo "==> update -v"
   bash home-manager/scripts/test-update.sh
+
+  echo "==> install-registeel"
+  bash home-manager/scripts/test-install-registeel.sh
 
   echo "==> Openvide layout tests"
   bash desktop/caelestia/openvide/tests/layout.sh

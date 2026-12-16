@@ -56,6 +56,22 @@ Utiliser un chemin absolu de dépôt sans espaces. Consigner le SHA de Bonsly,
 le SHA de `nixos-anywhere` et les chemins store obtenus. Garder les liens
 dans `build_dir` jusqu’à la fin de l’installation.
 
+## Installation depuis Debian
+
+Depuis `gardevoir`, dans un checkout Bonsly, avec la clé SSH déjà autorisée
+sur le compte `debian` du VPS :
+
+```sh
+install-registeel -i "$cle_installation"
+```
+
+La commande vérifie Debian 13, construit la configuration avec
+`BONSLY_REGISTEEL_ADMIN_ADDRESS`, lance `kexec`, puis attend le mot
+`effacer` avant `disko,install,reboot`. Ce mot efface le disque. Le script
+reprend les étapes 2, 3 et 5. L’essai en VM (étape 1) et l’identité du disque
+sur la console (étape 4) restent manuels.
+`BONSLY_REGISTEEL_INSTALL_CONFIRM=effacer` remplace la saisie.
+
 ## Première installation
 
 1. Construire les deux artefacts sur le poste de déploiement. Répéter le
