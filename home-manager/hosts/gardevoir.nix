@@ -6,6 +6,12 @@
   dconf.settings."org/gnome/desktop/interface".enable-animations = true;
   home.packages = [ pkgs.steam pkgs.prismlauncher ];
 
+  xdg.mimeApps.defaultApplications = {
+    "x-scheme-handler/codex" = [ "chatgpt.desktop" ];
+    "x-scheme-handler/discord" = [ "vesktop.desktop" ];
+    "x-scheme-handler/slack" = [ "slack.desktop" ];
+  };
+
   systemd.user.services.meloetta-dashboard = {
     Unit.Description = "SSH tunnel to the Meloetta dashboard on registeel";
     Install.WantedBy = [ "default.target" ];
@@ -20,12 +26,6 @@
       Restart = "always";
       RestartSec = "15s";
     };
-  };
-
-  xdg.mimeApps.defaultApplications = {
-    "x-scheme-handler/codex" = [ "chatgpt.desktop" ];
-    "x-scheme-handler/discord" = [ "vesktop.desktop" ];
-    "x-scheme-handler/slack" = [ "slack.desktop" ];
   };
 
   xdg.configFile."caelestia/home-manager/shell.json".source = lib.mkForce (
