@@ -113,6 +113,9 @@ sont prêts. Tant que le fichier est absent, l’unité reste inactive même si
 
 ## Vérifier sur le VPS
 
+Pour accéder au tableau de bord depuis gardevoir, utiliser le
+[service utilisateur](gardevoir.md#meloetta-dashboard) à la place du tunnel manuel ci-dessous.
+
 1. Vérifier le compte, les deux workflows, la version et les racines
    persistantes.
 
