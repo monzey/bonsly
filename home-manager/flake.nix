@@ -14,6 +14,12 @@
       url = "path:../desktop/caelestia";
       inputs.nixpkgs.follows = "shell-nixpkgs";
     };
+    # Shared guidance lives in the NixOS flake so a registeel build with dir=nixos
+    # contains it. Same local path pattern as shell.
+    agentGuidance = {
+      url = "path:../nixos/modules/agents";
+      flake = false;
+    };
     home-manager = {
       url = "github:nix-community/home-manager/master";
       inputs.nixpkgs.follows = "nixpkgs";
