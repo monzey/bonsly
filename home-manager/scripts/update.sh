@@ -97,8 +97,10 @@ deploy_registeel() {
   candidate=$(readlink -f result)
   cd "$here"
 
+  # --store-path désactive le mode flake. Sans --no-reexec, nixos-rebuild
+  # reconstruit son binaire via <nixpkgs/nixos>, qui exige nixos-config.
   echo "Activation d'essai..."
-  nixos-rebuild test --store-path "$candidate" --target-host "$target" --sudo
+  nixos-rebuild test --store-path "$candidate" --target-host "$target" --sudo --no-reexec
 
   echo "Vérification d'une nouvelle connexion SSH..."
   if ! ssh -4 -o ControlMaster=no -o ControlPath=none -o BatchMode=yes \
@@ -110,7 +112,7 @@ deploy_registeel() {
   fi
 
   echo "Enregistrement pour le prochain démarrage..."
-  nixos-rebuild boot --store-path "$candidate" --target-host "$target" --sudo
+  nixos-rebuild boot --store-path "$candidate" --target-host "$target" --sudo --no-reexec
 }
 
 if [ $# -eq 0 ]; then
