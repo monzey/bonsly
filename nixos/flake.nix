@@ -19,7 +19,13 @@
         muk = mkHost "muk";
         gardevoir = mkHost "gardevoir";
       };
-      nixosModules.server = ./modules/server.nix;
-      checks.${system}.server = pkgs.testers.runNixOSTest ./tests/server.nix;
+      nixosModules = {
+        server = ./modules/server.nix;
+        meloetta = ./modules/meloetta.nix;
+      };
+      checks.${system} = {
+        server = pkgs.testers.runNixOSTest ./tests/server.nix;
+        meloetta = pkgs.testers.runNixOSTest ./tests/meloetta.nix;
+      };
     };
 }
