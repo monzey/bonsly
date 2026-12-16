@@ -4,9 +4,11 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
+    # Private: CI replaces it with nixos/tests/meloetta-stub.
+    meloetta.url = "git+ssh://git@github.com/monzey/meloetta.git?ref=refs/tags/v0.0.2";
   };
 
-  outputs = { nixpkgs, ... }:
+  outputs = { nixpkgs, meloetta, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -22,8 +24,12 @@
       registeel = nixpkgs.lib.nixosSystem {
         modules = [
           ./hosts/registeel
+          ./hosts/registeel/meloetta.nix
           ./hosts/registeel/vps.nix
           (diskoSource + "/module.nix")
+          ({ pkgs, ... }: {
+            services.meloetta.package = meloetta.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          })
         ];
       };
       registeelTest = registeel.extendModules {

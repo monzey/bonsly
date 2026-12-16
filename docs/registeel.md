@@ -143,8 +143,12 @@ liste des générations et son chemin au moyen des liens ci-dessous. Avant
 l’essai, confirmer que le système actif et le profil persistant pointent
 tous deux vers cette génération.
 
-1. Construire depuis la racine du checkout sur le VPS. Comparer le résultat à
-   celui du build de validation, puis activer le candidat à l’essai. L’action
+1. Construire depuis la racine du checkout. Le profil évalue l’input privé
+   Meloetta en SSH : le compte Nix doit joindre `git@github.com`, sinon
+   construire sur `gardevoir` et copier la fermeture. Voir
+   [construire le profil](meloetta.md#construire-le-profil). Comparer le
+   résultat à celui du build de validation, puis activer le candidat à
+   l’essai. L’action
    `test` modifie le système en cours et laisse la génération de démarrage
    précédente disponible.
 
