@@ -8,11 +8,12 @@ run_scripts=false
 run_rust=false
 run_nix=false
 run_server_vm=false
+run_meloetta_vm=false
 stub_meloetta=false
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/check.sh [--scripts] [--rust] [--nix] [--stub-meloetta] [--server-vm] [--all]
+Usage: ./scripts/check.sh [--scripts] [--rust] [--nix] [--stub-meloetta] [--server-vm] [--meloetta-vm] [--all]
 
 Options:
   --scripts         Run Python unit tests, shell syntax checks, and Openvide layout tests
@@ -20,7 +21,8 @@ Options:
   --nix             Evaluate the NixOS and Home Manager configurations with test data for registeel
   --stub-meloetta   Override the private meloetta Home Manager input with a pure local stub during --nix
   --server-vm       Run the NixOS server baseline test in QEMU
-  --all             Run --scripts, --rust, --nix, and --server-vm
+  --meloetta-vm     Run the NixOS Meloetta service test in QEMU
+  --all             Run --scripts, --rust, --nix, --server-vm, and --meloetta-vm
 EOF
 }
 
@@ -35,12 +37,14 @@ while [[ $# -gt 0 ]]; do
     --rust) run_rust=true ;;
     --nix) run_nix=true ;;
     --server-vm) run_server_vm=true ;;
+    --meloetta-vm) run_meloetta_vm=true ;;
     --stub-meloetta) stub_meloetta=true ;;
     --all)
       run_scripts=true
       run_rust=true
       run_nix=true
       run_server_vm=true
+      run_meloetta_vm=true
       ;;
     -h|--help)
       usage
@@ -117,4 +121,9 @@ fi
 if $run_server_vm; then
   echo "==> NixOS server VM test"
   nix build --no-link -L ./nixos#checks.x86_64-linux.server
+fi
+
+if $run_meloetta_vm; then
+  echo "==> NixOS Meloetta VM test"
+  nix build --no-link -L ./nixos#checks.x86_64-linux.meloetta
 fi

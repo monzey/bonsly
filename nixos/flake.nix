@@ -42,9 +42,13 @@
         gardevoir = mkHost "gardevoir";
         inherit registeel;
       };
-      nixosModules.server = ./modules/server.nix;
+      nixosModules = {
+        server = ./modules/server.nix;
+        meloetta = ./modules/meloetta.nix;
+      };
       checks.${system} = {
         server = pkgs.testers.runNixOSTest ./tests/server.nix;
+        meloetta = pkgs.testers.runNixOSTest ./tests/meloetta.nix;
         registeel = registeelTest.config.system.build.toplevel;
         registeel-disko = registeelTest.config.system.build.diskoScript;
         registeel-install = registeelTest.config.system.build.installTest;
