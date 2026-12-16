@@ -60,9 +60,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 if $run_scripts; then
-  echo "==> Python tests (gh-dash & hyprland scripts)"
+  echo "==> Python tests (gh-dash, hyprland scripts, discover-projects)"
   python3 home-manager/configs/gh-dash/test-issue-prs.py
   python3 home-manager/configs/hyprland/scripts/test-gh-dash-set.py
+  python3 -B home-manager/configs/skills/discover-projects/test_discover.py
 
   echo "==> Shell syntax checks"
   bash -n setup \
