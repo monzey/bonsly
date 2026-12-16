@@ -21,12 +21,12 @@ de `sudo` sans mot de passe.
 ## Profil `registeel`
 
 Le module [`nixos/hosts/registeel/default.nix`](../nixos/hosts/registeel/default.nix)
-déclare le nom d’hôte et importe le socle serveur. Le ticket #7 ajoutera la
-sortie `nixosConfigurations.registeel` et les paramètres du VPS, dont le chargeur
-d’amorçage, le disque, le réseau et `system.stateVersion`. La configuration de
-production renseignera `bonsly.server.adminAddresses` et les clés publiques SSH
-de `gardevoir` et de `muk` dans `bonsly.server.adminKeys`, d’après les relevés
-du ticket #2.
+déclare le nom d’hôte et importe le socle serveur. La sortie
+`nixosConfigurations.registeel` y ajoute les paramètres matériels et réseau
+du VPS OVHcloud. Elle utilise la clé publique de `gardevoir` et exige son
+IPv4 source dans `BONSLY_REGISTEEL_ADMIN_ADDRESS` lors du build de production.
+Le profil fournit cette seule adresse via `bonsly.server.adminAddress`. La
+valeur reste hors du dépôt public.
 
 Le [guide d’exploitation de `registeel`](registeel.md) couvre l’installation,
 le déploiement, la recette, le retour arrière et la restauration.
@@ -52,6 +52,6 @@ retour en direct à la configuration de démarrage et le redémarrage après un
 essai sans persistance. QEMU peut émuler les VM sans KVM.
 
 Le second contrôle évalue les configurations NixOS et Home Manager de
-`muk` et `gardevoir`. Les deux contrôles tournent dans la CI Bonsly et
-s’exécutent sans compte fournisseur, sans clé personnelle et sans activation
-sur la machine qui lance le test.
+`muk` et `gardevoir`, puis le profil complet de `registeel` avec une adresse
+source et une clé de test. La CI construit aussi ce système et le script
+Disko sur `x86_64-linux`.

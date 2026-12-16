@@ -14,10 +14,33 @@
         inherit system;
         modules = [ ./hosts/${host} ];
       };
+      # Disko pin from the nixos-anywhere flake lock. Import the module with Bonsly's nixpkgs.
+      diskoSource = builtins.fetchTarball {
+        url = "https://github.com/nix-community/disko/archive/725ea35e410ad83be4931d1bff7e090eacaf3563.tar.gz";
+        sha256 = "sha256-uZkBR7yHdIKUFB5SZdfgh1qkGfI3XmYmI/lTiquxbck=";
+      };
+      registeel = nixpkgs.lib.nixosSystem {
+        modules = [
+          ./hosts/registeel
+          ./hosts/registeel/vps.nix
+          (diskoSource + "/module.nix")
+        ];
+      };
+      registeelTest = registeel.extendModules {
+        modules = [ ({ lib, ... }: {
+          bonsly.server = {
+            adminAddress = lib.mkForce "192.0.2.10";
+            adminKeys = lib.mkForce [
+              (import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs).snakeOilEd25519PublicKey
+            ];
+          };
+        }) ];
+      };
     in {
       nixosConfigurations = {
         muk = mkHost "muk";
         gardevoir = mkHost "gardevoir";
+        inherit registeel;
       };
       nixosModules = {
         server = ./modules/server.nix;
@@ -26,6 +49,9 @@
       checks.${system} = {
         server = pkgs.testers.runNixOSTest ./tests/server.nix;
         meloetta = pkgs.testers.runNixOSTest ./tests/meloetta.nix;
+        registeel = registeelTest.config.system.build.toplevel;
+        registeel-disko = registeelTest.config.system.build.diskoScript;
+        registeel-install = registeelTest.config.system.build.installTest;
       };
     };
 }

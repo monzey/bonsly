@@ -65,6 +65,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit MCP servers | `home-manager/configs/mcphub/servers.json` |
 | Edit NixOS services | `nixos/configuration.nix` (systemd, networking, etc.) |
 | Edit the NixOS server baseline | `nixos/modules/server.nix` and `nixos/tests/server.nix` |
+| Edit the registeel VPS profile | `nixos/hosts/registeel/` and `docs/registeel.md` |
 | Edit the NixOS Meloetta service | `nixos/modules/meloetta.nix` and `nixos/tests/meloetta.nix` |
 | New HM module | Create `home-manager/modules/<name>.nix`, import in `home.nix` |
 
