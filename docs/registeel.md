@@ -16,7 +16,7 @@ Le profil reprend les [relevés du ticket #2](https://github.com/monzey/arceus/i
 | Amorçage | BIOS avec GRUB sur le disque entier. |
 | Stockage | Disque unique de 200 Go, vu sous `/dev/sda` avec une racine Debian ext4 sur `/dev/sda1`. Disko écrit une table GPT avec 1 Mio de type BIOS Boot (`EF02`), puis une racine ext4 `registeel-root` sur le reste du disque. Le relevé confirme que les données du disque peuvent être effacées. |
 | Réseau | `ens3` reçoit par DHCP l’IPv4 `54.36.190.198/32` et la passerelle `54.36.188.1`. Le profil utilise les DNS annoncés par DHCP. L’IPv6 statique `2001:41d0:404:200::aaf3/128` utilise `2001:41d0:404:200::1` comme passerelle directement joignable sur le lien (`GatewayOnLink`). |
-| Administration | `admin` sur TCP 22, depuis la seule IPv4 source de `gardevoir` relevée en #2. Le profil importe la clé publique installée sur ce poste. L’accès depuis le bureau sera traité séparément. |
+| Administration | `admin` sur TCP 22, depuis l’IPv4 source de `gardevoir` relevée en #2 et depuis l’interface Tailscale (`tailscale0`, via [`nixos/modules/tailscale.nix`](../nixos/modules/tailscale.nix) et `bonsly.server.allowTailscaleSsh`). Le profil importe la clé publique SSH installée sur `gardevoir`. |
 
 En #6, avant l’installation, ouvrir **Bare Metal Cloud → VPS** dans l’espace
 client OVHcloud et sélectionner l’instance de remplacement par son IPv4.
@@ -174,6 +174,26 @@ Le build lit l’input privé Meloetta en SSH. `admin` sur le VPS n’a pas cett
 clé, donc le build reste sur `gardevoir`. Consigner le SHA de Bonsly, le numéro
 de génération et le chemin store après la commande.
 [Déploiement et retour arrière avec nixos-rebuild](https://wiki.nixos.org/wiki/Nixos-rebuild)
+
+## Tailscale
+
+Tailscale est activé sur `gardevoir`, `muk` et `registeel` via
+[`nixos/modules/tailscale.nix`](../nixos/modules/tailscale.nix) (`services.tailscale.enable`,
+ouverture du port UDP WireGuard et `checkReversePath = "loose"`). Sur `registeel`,
+`bonsly.server.allowTailscaleSsh = true` ouvre uniquement le port OpenSSH sur
+`tailscale0` ; OpenSSH reste authentifié par clé publique (Tailscale SSH n’est
+pas utilisé).
+
+Mise en service après déploiement sur chaque machine :
+
+1. Connecter l’hôte au tailnet : `sudo tailscale up`.
+2. Dans la console Tailscale, désactiver l’expiration de clé (*Key Expiry*) sur
+   `registeel` pour éviter une déconnexion après 180 jours.
+3. Depuis `gardevoir` (et `muk`), vérifier `tailscale status` puis
+   `ssh admin@registeel 'id -un && sudo -n id -u'`.
+
+L’accès SSH par `BONSLY_REGISTEEL_ADMIN_ADDRESS` reste actif tant que la
+connexion Tailscale et sa persistance après redémarrage ne sont pas validées.
 
 ## Recette
 

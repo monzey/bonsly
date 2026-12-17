@@ -26,6 +26,8 @@ in
       type = lib.types.nonEmptyListOf lib.types.nonEmptyStr;
       description = "Public SSH keys for the admin account.";
     };
+
+    allowTailscaleSsh = lib.mkEnableOption "SSH connections arriving on the Tailscale interface";
   };
 
   config = {
@@ -44,14 +46,18 @@ in
     networking.nftables.enable = true;
     networking.firewall = {
       enable = true;
-      extraInputRules = lib.concatMapStrings (address:
-        let
-          family = if lib.hasInfix ":" address then "ip6" else "ip";
-        in
-        ''
-          ${family} saddr ${address} tcp dport { ${sshPorts} } accept
-        ''
-      ) cfg.adminAddresses;
+      extraInputRules =
+        lib.concatMapStrings (address:
+          let
+            family = if lib.hasInfix ":" address then "ip6" else "ip";
+          in
+          ''
+            ${family} saddr ${address} tcp dport { ${sshPorts} } accept
+          ''
+        ) cfg.adminAddresses
+        + lib.optionalString cfg.allowTailscaleSsh ''
+          iifname "${config.services.tailscale.interfaceName}" tcp dport { ${sshPorts} } accept
+        '';
     };
 
     users = {
