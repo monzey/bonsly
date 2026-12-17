@@ -37,13 +37,23 @@ in
         workspaceRoot = "/tmp/meloetta-workspaces-monzey";
       };
     };
+    sources = {
+      bonsly = {
+        url = "https://github.com/monzey/bonsly.git";
+        path = bonsly;
+        branch = "master";
+      };
+      meloetta = {
+        url = "https://github.com/monzey/meloetta.git";
+        path = checkout;
+        branch = "main";
+      };
+    };
   };
 
   systemd.services.meloetta.unitConfig.ConditionPathExists = "${secrets}/enabled";
 
   systemd.tmpfiles.rules = [
-    "d ${checkout} 0750 meloetta meloetta -"
-    "d ${bonsly} 0750 meloetta meloetta -"
     "d ${secrets} 0700 root root -"
   ];
 

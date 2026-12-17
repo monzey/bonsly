@@ -44,13 +44,16 @@ force pas cet input.
   [Connexion Codex sur un serveur](https://developers.openai.com/codex/auth#login-on-headless-devices)
 - Les workflows déclarent Antigravity et Grok en repli. Ce profil ne les
   installe pas : l’agent qui tourne est Codex.
-- Préparer deux clones appartenant à `meloetta`, URL distante sans jeton,
-  hors des espaces de travail :
-  - `/srv/meloetta`, dépôt Meloetta (`workspace.source: .`) ;
-  - `/srv/bonsly`, dépôt Bonsly (`workspace.source: /srv/bonsly`).
-  Le répertoire de lancement est `/srv/meloetta`. Les tmpfiles créent ces
+- `services.meloetta.sources` liste les dépôts. Avant chaque démarrage, le
+  service les clone ou les met à jour, puis fait un `reset` sur la branche
+  déclarée. Une modification locale dans ces répertoires est donc effacée.
+  Les URL sont en HTTPS, sans jeton : le jeton de publication, déjà chargé
+  comme credential, authentifie la lecture. Les tmpfiles créent les
   répertoires en `0750 meloetta:meloetta`.
-- Garder les fichiers workflow dans ces clones :
+  - `/srv/meloetta`, branche `main` (`workspace.source: .`) ;
+  - `/srv/bonsly`, branche `master` (`workspace.source: /srv/bonsly`).
+  Le répertoire de lancement est `/srv/meloetta`.
+- Les fichiers workflow restent ceux de ces clones :
 
   | Workflow | Fichier | Racine déclarée | État persistant |
   | --- | --- | --- | --- |
