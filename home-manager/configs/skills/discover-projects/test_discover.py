@@ -159,15 +159,16 @@ else:
         self.assertEqual(documents["docs"]["entries"], ["guide.md"])
 
     def test_search_is_only_the_last_resort(self):
+        search_results = json.dumps([{
+            "name": "shell",
+            "fullName": "caelestia-dots/shell",
+            "description": "gestionnaire de fenêtres",
+            "url": "https://github.com/caelestia-dots/shell",
+        }])
         found = self.run_cli(
             "find", "gestionnaire de fenêtres",
             GH_REPOS="[]",
-            GH_SEARCH=json.dumps([{
-                "name": "shell",
-                "fullName": "caelestia-dots/shell",
-                "description": "gestionnaire de fenêtres",
-                "url": "https://github.com/caelestia-dots/shell",
-            }]),
+            GH_SEARCH=search_results,
         )
         self.assertEqual(found.returncode, 0, found.stderr)
         match = json.loads(found.stdout)["matches"][0]
@@ -176,6 +177,21 @@ else:
         commands = self.gh_log()
         self.assertEqual(commands[0][:2], ["repo", "list"])
         self.assertEqual(commands[1][:2], ["search", "repos"])
+
+        content = base64.b64encode(b"shell readme\n").decode()
+        files = {
+            "repos/caelestia-dots/shell/contents/README.md": json.dumps({"encoding": "base64", "content": content}),
+        }
+        read = self.run_cli(
+            "read", "shell", "README.md",
+            GH_REPOS="[]",
+            GH_SEARCH=search_results,
+            GH_FILES=json.dumps(files),
+        )
+        self.assertEqual(read.returncode, 0, read.stderr)
+        payload = json.loads(read.stdout)
+        self.assertEqual(payload["name_with_owner"], "caelestia-dots/shell")
+        self.assertEqual(payload["documents"][0]["content"], "shell readme\n")
 
     def test_refuses_parent_path(self):
         refused = self.run_cli("read", "monzey/absent", "../secret")

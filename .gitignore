@@ -13,6 +13,8 @@ home-manager/configs/ranger/bookmarks
 home-manager/configs/ranger/tagged
 home-manager/configs/ranger/history
 home-manager/configs/ranger/plugins/__pycache__
+__pycache__/
+*.py[cod]
 
 /* Btop */
 home-manager/configs/btop/btop.log

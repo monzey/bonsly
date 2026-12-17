@@ -330,7 +330,7 @@ def resolve_remote_slug(selector):
         return slugs[0]
     if len(slugs) > 1:
         raise RuntimeError("Plusieurs dépôts GitHub portent ce nom.")
-    found = [item["slug"] for item in github_search(key) if item["slug"]]
+    found = [item["name_with_owner"] for item in github_search(key) if item.get("name_with_owner")]
     if len(found) == 1:
         return found[0]
     if not found:
