@@ -4,7 +4,9 @@
 blob-store
 storage
 compile-cache
-packages
+# Atom's package directory at the repo root. A bare name also hides
+# nixos/packages, so new derivations never enter a flake build.
+/packages
 
 /* Ranger */
 home-manager/configs/ranger/bookmarks

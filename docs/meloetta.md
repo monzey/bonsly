@@ -33,17 +33,23 @@ force pas cet input.
 
 - Le module crée le compte `meloetta:meloetta`, domicile `/var/lib/meloetta`
   en mode `0700`. Le PATH du service contient le paquet Meloetta, Git, Bash,
-  puis `runtimePackages` : Codex, `bubblewrap`, `devenv`, Nix, Python 3 et
-  ripgrep. Le paquet Codex vient de
+  puis `runtimePackages` : Codex, Antigravity (`agy`), Grok (`grok`),
+  `bubblewrap`, `devenv`, Nix, Python 3 et ripgrep. Le paquet Codex vient de
   [`nixos/packages/codex.nix`](../nixos/packages/codex.nix), l’archive npm
   qui place `codex-code-mode-host` à côté du binaire réel. L’archive GitHub
   ne contient que `codex` et fait échouer chaque appel d’outil.
   `bubblewrap` est aussi sur le PATH pour le bac à sable.
-  Codex est dans `environment.systemPackages` pour
+  Ces trois CLI sont dans `environment.systemPackages` pour les vérifications
+  manuelles. La connexion Codex sans navigateur reste
   `sudo -u meloetta -H codex login --device-auth`.
   [Connexion Codex sur un serveur](https://developers.openai.com/codex/auth#login-on-headless-devices)
-- Les workflows déclarent Antigravity et Grok en repli. Ce profil ne les
-  installe pas : l’agent qui tourne est Codex.
+- Antigravity et Grok sont les binaires officiels,
+  [`nixos/packages/antigravity.nix`](../nixos/packages/antigravity.nix) et
+  [`nixos/packages/grok.nix`](../nixos/packages/grok.nix). Antigravity est lié
+  à la glibc de nixpkgs : son bac à sable relance son propre binaire et ne
+  voit pas `/lib64`. Les workflows les déclarent en repli ; l’agent qui
+  tourne reste Codex. Chaque repli a besoin de sa propre session pour
+  traiter un ticket.
 - `services.meloetta.sources` liste les dépôts. Avant chaque démarrage, le
   service les clone ou les met à jour, puis fait un `reset` sur la branche
   déclarée. Une modification locale dans ces répertoires est donc effacée.

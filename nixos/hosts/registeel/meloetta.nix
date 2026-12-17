@@ -7,6 +7,8 @@ let
   # Creating `enabled` here allows the service to start.
   secrets = "/var/lib/meloetta-secrets";
   codex = pkgs.callPackage ../../packages/codex.nix { };
+  antigravity = pkgs.callPackage ../../packages/antigravity.nix { };
+  grok = pkgs.callPackage ../../packages/grok.nix { };
 in
 {
   imports = [ ../../modules/meloetta.nix ];
@@ -16,6 +18,8 @@ in
     # package comes from the private meloetta flake input (see nixos/flake.nix).
     runtimePackages = [
       codex
+      antigravity
+      grok
       pkgs.bubblewrap
       pkgs.devenv
       pkgs.nix
@@ -57,6 +61,6 @@ in
     "d ${secrets} 0700 root root -"
   ];
 
-  # For `sudo -u meloetta -H codex login --device-auth` and manual checks.
-  environment.systemPackages = [ codex pkgs.git ];
+  # For manual checks and `sudo -u meloetta -H codex login --device-auth`.
+  environment.systemPackages = [ codex antigravity grok pkgs.git ];
 }
