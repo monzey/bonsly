@@ -86,10 +86,18 @@ standard `~/.copilot` configuration directory; do not export that prefix as `COP
 
 `home-manager/modules/antigravity/default.nix` installs the `agy` launcher and links
 `keybindings.json` from `home-manager/configs/antigravity/`. That link is read-only.
+The launcher patches `~/.local/share/antigravity/bin/agy` atomically with `patchelf` against
+nixpkgs `glibc` (and re-patches it after upstream self-updates) instead of using
+`buildFHSEnv`/Bubblewrap or `/lib64/ld-linux-x86-64.so.2` (`nix-ld`): Antigravity's command
+sandbox re-execs `/proc/self/exe` inside a minimal mount namespace where `/lib64` /
+`/run/current-system` are unavailable, which fails with
+`exec /proc/self/exe: no such file or directory`.
 
 `settings.json` stays writable. Activation merges `home-manager/configs/antigravity/settings.json`
 into `~/.gemini/antigravity-cli/settings.json`. Declared values replace the same keys, including
-`permissions.allow`. Keys the CLI writes and that Bonsly does not declare, such as
+`permissions.allow` (which grants read-only access to `/nix/store`, `/nix/var/nix/profiles`,
+`/run/current-system` and the user Nix profile so Linux's terminal sandbox can resolve ELF
+interpreters and Nix-installed tools). Keys the CLI writes and that Bonsly does not declare, such as
 `trustedWorkspaces`, are kept. Add persistent allow rules to the repository file; a rule added
 only through `/permissions` is removed from `allow` on the next Home Manager activation.
 

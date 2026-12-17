@@ -1,6 +1,11 @@
 {
   "permissions": {
     "allow": [
+      "read_file(/nix/store)",
+      "read_file(/nix/var/nix/profiles)",
+      "read_file(/run/current-system)",
+      "read_file(/home/monzey/.nix-profile)",
+      "read_file(/home/monzey/.local/state/nix/profiles)",
       "command(regex:^'?([^']*/)?meloetta'? agent-tool .*)",
       "command(regex:^(bash )?'?\\.specify/scripts/bash/[A-Za-z0-9_.-]+\\.sh'?( .*)?)",
       "command(rtk)",

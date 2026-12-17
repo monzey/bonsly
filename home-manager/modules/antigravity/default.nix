@@ -14,42 +14,43 @@ let
     merge($dynamic; $static)
   '';
 
-  antigravityWrapper = pkgs.buildFHSEnv {
-    name = "agy";
+  # Patch the downloaded binary directly against nixpkgs glibc instead of using
+  # buildFHSEnv or relying on /lib64/ld-linux-x86-64.so.2 (nix-ld): agy's command
+  # sandbox re-execs /proc/self/exe inside a minimal mount namespace where neither
+  # buildFHSEnv's /lib64 nor nix-ld's /run/current-system path is available.
+  antigravityLauncher = pkgs.writeShellScriptBin "agy" ''
+    set -euo pipefail
+    AGY_HOME="$HOME/.local/share/antigravity"
+    BINARY_PATH="$AGY_HOME/bin/agy"
+    INTERP="$(${pkgs.coreutils}/bin/cat ${pkgs.stdenv.cc}/nix-support/dynamic-linker)"
+    RPATH="${lib.makeLibraryPath [ pkgs.glibc pkgs.stdenv.cc.cc.lib ]}"
 
-    targetPkgs = pkgs: with pkgs; [
-      bash
-      curl
-      coreutils
-      gnutar
-      git
-      stdenv.cc.cc.lib
-      gnused
-    ];
+    if [ ! -x "$BINARY_PATH" ]; then
+      echo "[+] Installation de antigravity CLI (agy)..."
+      PATH="${lib.makeBinPath [ pkgs.bash pkgs.curl pkgs.coreutils pkgs.gnutar pkgs.gnused ]}:$PATH" \
+        ${pkgs.curl}/bin/curl -fsSL https://antigravity.google/cli/install.sh | ${pkgs.bash}/bin/bash -s -- --dir "$AGY_HOME/bin"
+    fi
 
-    runScript = ''
-      bash -c '
-        AGY_HOME="$HOME/.local/share/antigravity"
-        BINARY_PATH="$AGY_HOME/bin/agy"
+    if [ "$(${pkgs.patchelf}/bin/patchelf --print-interpreter "$BINARY_PATH" 2>/dev/null || true)" != "$INTERP" ]; then
+      tmp="$(${pkgs.coreutils}/bin/mktemp "$AGY_HOME/bin/.agy.patchelf.XXXXXX")"
+      trap '${pkgs.coreutils}/bin/rm -f "$tmp"' EXIT
+      ${pkgs.coreutils}/bin/cp -p "$BINARY_PATH" "$tmp"
+      ${pkgs.patchelf}/bin/patchelf --set-interpreter "$INTERP" --set-rpath "$RPATH" "$tmp"
+      ${pkgs.coreutils}/bin/mv -f "$tmp" "$BINARY_PATH"
+      trap - EXIT
+    fi
 
-        if [ ! -x "$BINARY_PATH" ]; then
-          echo "[+] Installation de antigravity CLI (agy)..."
-          curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir "$AGY_HOME/bin"
-        fi
-
-        exec "$BINARY_PATH" "$@"
-      ' bash "$@"
-    '';
-  };
+    exec "$BINARY_PATH" "$@"
+  '';
 in
 {
   config = {
-    home.packages = [ antigravityWrapper ];
+    home.packages = [ antigravityLauncher ];
 
     # The upstream installer previously put the real binary here, ahead of the
     # Nix profile in PATH. Keep this command managed by Home Manager instead.
     home.file.".local/bin/agy" = {
-      source = "${antigravityWrapper}/bin/agy";
+      source = "${antigravityLauncher}/bin/agy";
       force = true;
     };
 
