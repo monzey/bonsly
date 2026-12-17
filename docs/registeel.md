@@ -191,6 +191,17 @@ Mise en service après déploiement sur chaque machine :
    `registeel` pour éviter une déconnexion après 180 jours.
 3. Depuis `gardevoir` (et `muk`), vérifier `tailscale status` puis
    `ssh admin@registeel 'id -un && sudo -n id -u'`.
+4. Pour exposer le front Meloetta (`127.0.0.1:8080`) en HTTPS sur le tailnet
+   sans ouvrir de port dans `nftables`, activer *HTTPS Certificates* dans la
+   console Tailscale puis lancer une seule fois sur `registeel` :
+
+   ```sh
+   sudo tailscale serve --bg http://127.0.0.1:8080
+   ```
+
+   La configuration est persistée par `tailscaled` après redémarrage
+   (`tailscale serve status` pour vérifier, `sudo tailscale serve reset` pour
+   la retirer).
 
 L’accès SSH par `BONSLY_REGISTEEL_ADMIN_ADDRESS` reste actif tant que la
 connexion Tailscale et sa persistance après redémarrage ne sont pas validées.
