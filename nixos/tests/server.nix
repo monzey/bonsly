@@ -55,6 +55,7 @@ in
     server.wait_for_unit("multi-user.target")
     server.wait_for_unit("nftables.service")
     server.wait_for_unit("sshd.service")
+    server.wait_for_unit("tailscaled.service")
     gardevoir.wait_for_unit("multi-user.target")
     muk.wait_for_unit("multi-user.target")
 
@@ -96,6 +97,13 @@ in
         gardevoir.fail(f"{gardevoir_ssh} -o PubkeyAuthentication=no admin@registeel true")
         for user in ("admin", "root"):
             server.succeed(f"passwd -S {user} | cut -d ' ' -f 2 | grep -Fx L")
+
+    with subtest("Tailscale daemon runs and nftables allows SSH on tailscale0"):
+        ruleset = server.succeed("nft list ruleset")
+        assert (
+            'iifname "tailscale0" tcp dport ${toString sshPort} accept' in ruleset
+            or 'iifname "tailscale0" tcp dport { ${toString sshPort} } accept' in ruleset
+        ), ruleset
 
     with subtest("Other sources and application ports are blocked"):
         for family, source in ((4, "${otherIPv4}"), (6, "${otherIPv6}")):

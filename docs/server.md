@@ -10,6 +10,9 @@ fournit les deux options suivantes.
   `[ "192.0.2.10" "2001:db8::10" ]`. Quand cette liste est omise,
   `bonsly.server.adminAddress` permet toujours de fournir une seule adresse.
 - `bonsly.server.adminKeys` contient les clés publiques SSH du compte `admin`.
+- `bonsly.server.allowTailscaleSsh` autorise en plus les connexions SSH entrantes
+  sur l’interface Tailscale (`services.tailscale.interfaceName`), sans ouvrir
+  les autres ports sur cette interface.
 
 Le pare-feu nftables autorise ces sources sur les ports TCP déclarés dans
 `services.openssh.ports`. Les autres services qui ont besoin de connexions
@@ -21,7 +24,9 @@ de `sudo` sans mot de passe.
 ## Profil `registeel`
 
 Le module [`nixos/hosts/registeel/default.nix`](../nixos/hosts/registeel/default.nix)
-déclare le nom d’hôte, importe le socle serveur et installe les instructions
+déclare le nom d’hôte, importe le socle serveur, active Tailscale
+([`nixos/modules/tailscale.nix`](../nixos/modules/tailscale.nix)) avec
+`bonsly.server.allowTailscaleSsh = true` et installe les instructions
 d’agent du compte `admin`. La sortie
 `nixosConfigurations.registeel` y ajoute les paramètres matériels et réseau
 du VPS OVHcloud. Elle utilise la clé publique de `gardevoir` et exige son

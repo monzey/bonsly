@@ -51,6 +51,7 @@
       nixosModules = {
         server = ./modules/server.nix;
         meloetta = ./modules/meloetta.nix;
+        tailscale = ./modules/tailscale.nix;
       };
       checks.${system} = {
         server = pkgs.testers.runNixOSTest ./tests/server.nix;

@@ -65,6 +65,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Install registeel from Debian 13 | `home-manager/scripts/install-registeel.sh` |
 | Edit MCP servers | `home-manager/configs/mcphub/servers.json` |
 | Edit NixOS services | `nixos/configuration.nix` (systemd, networking, etc.) |
+| Edit Tailscale module | `nixos/modules/tailscale.nix` (imported by `nixos/configuration.nix` and `nixos/hosts/registeel/default.nix`) |
 | Edit the NixOS server baseline | `nixos/modules/server.nix` and `nixos/tests/server.nix` |
 | Edit the registeel VPS profile | `nixos/hosts/registeel/` and `docs/registeel.md` |
 | Edit the NixOS Meloetta service | `nixos/modules/meloetta.nix` and `nixos/tests/meloetta.nix` |
