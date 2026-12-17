@@ -12,12 +12,14 @@ in
   ];
 
   # Text on every copy so the host section is included. RTK appends to Codex
-  # with mkAfter. One AGENTS.md each: Grok also loads ~/.grok/rules, and
-  # Antigravity concatenates every global rules file.
+  # and to Claude's CLAUDE.md with mkAfter. One AGENTS.md each: Grok also loads
+  # ~/.grok/rules, and Antigravity concatenates every global rules file.
+  # Claude reads CLAUDE.md. OpenCode skips it when its own AGENTS.md exists.
   home.file = {
     ".codex/AGENTS.md".text = body;
     ".grok/AGENTS.md".text = body;
     ".gemini/AGENTS.md".text = body;
     ".config/opencode/AGENTS.md".text = body;
+    ".claude/CLAUDE.md".text = body;
   };
 }

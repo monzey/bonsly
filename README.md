@@ -26,7 +26,7 @@ there. Home Manager uses that local flake directly; there is no separate Shell
 repository to publish or revision to pin after editing it.
 
 ```bash
-home-manager switch --flake ./home-manager#monzey
+update -h
 ```
 
 Nix 2.26 or newer is required for the relative local flake input. New files

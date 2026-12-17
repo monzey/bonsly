@@ -76,6 +76,9 @@ if $run_scripts; then
   echo "==> update -v"
   bash home-manager/scripts/test-update.sh
 
+  echo "==> setup"
+  bash home-manager/scripts/test-setup.sh
+
   echo "==> install-registeel"
   bash home-manager/scripts/test-install-registeel.sh
 
