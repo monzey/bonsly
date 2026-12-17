@@ -19,12 +19,9 @@ github_publish:
 polling:
   interval_ms: 30000
 workspace:
-  # En mode multi-workflows depuis la racine d'Arceus :
-  #   meloetta --workflow repos/bonsly/WORKFLOW.md --workflow ... --max-concurrent-agents 2 --port 8080
-  # Une source relative est résolue depuis le répertoire courant (remplacer par un chemin
-  # absolu, ex. /srv/git/bonsly, si Meloetta est lancé hors d'Arceus).
-  # La racine root doit rester hors du clone source et distincte des autres workflows.
-  source: repos/bonsly
+  # Source absolue : le service a pour répertoire /srv/meloetta, donc un chemin
+  # relatif ne désigne pas ce clone. La racine root reste hors du clone source.
+  source: /srv/bonsly
   root: /tmp/meloetta-workspaces-bonsly
 agent:
   kind: codex
@@ -95,8 +92,10 @@ de ce périmètre.
   1. Examine l’état de la copie avant toute modification (`git status`, `git diff`) afin de
      préserver le travail des tentatives précédentes.
   2. Applique la modification déclarative la plus simple et ciblée répondant au ticket.
-  3. Mets à jour `AGENTS.md` ou la fiche `docs/` concernée si un point d’entrée, un raccourci
-     ou un comportement documenté change.
+  3. Si tu ajoutes ou modifies de l’architecture, un point d’entrée ou un comportement,
+     mets à jour dans le même changement le document qui couvre déjà cette zone
+     (`AGENTS.md`, ou la fiche `docs/` / `AGENTS.md` de la fonctionnalité). Pas de nouveau
+     document si une page existe. Les versions et empreintes restent dans Nix ou dans le script.
   4. Relis le diff complet avant de lancer les vérifications.
 - **Spec Kit (optionnel)** : n’exécute le cycle `.agents/skills/speckit-*` que si le ticket le
   demande explicitement ou pour un chantier structurel multi-composants (par exemple une

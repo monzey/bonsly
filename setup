@@ -1,26 +1,41 @@
-#! /bin/sh
+#!/bin/sh
+# Première activation sur NixOS. Le matériel vient de nixos/hosts/<hôte>/hardware-configuration.nix.
+set -eu
 
-set -e
+root=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+host=${BONSLY_HOST:-$(hostname)}
 
-sudo ln -sF $(pwd)/home-manager $HOME/.config/home-manager
-
-if ! command -v nix &> /dev/null; then
-  echo "Nix n'est pas installé. Installation en cours..."
-  sh <(curl -L https://nixos.org/nix/install) --daemon
-  source ~/.nix-profile/etc/profile.d/nix.sh
+if [ "$(id -un)" != monzey ]; then
+  echo "setup se lance avec le compte monzey." >&2
+  exit 1
 fi
 
-if [ -f "/etc/NIXOS" ]; then
-  flake_path="$HOME/bonsly/nixos"
-  echo "NixOS détecté, installation complète avec configuration système et utilisateur."
-  echo "Génération de hardware-configuration.nix..."
-  nixos-generate-config --dir "$(pwd)/nixos"
-  sudo nixos-rebuild switch --flake "$flake_path#$(hostname)"
+if [ ! -f "${BONSLY_NIXOS_MARKER:-/etc/NIXOS}" ]; then
+  echo "setup s'utilise sur une installation NixOS." >&2
+  exit 1
 fi
 
-if ! command -v home-manager &> /dev/null; then
-  echo "Installation de home-manager..."
-  nix-channel --add https://github.com/nix-community/home-manager/archive/release-26.05.tar.gz home-manager && \
-  nix-channel --update && \
-  nix-shell '<home-manager>' -A install
+case "$host" in
+  muk|gardevoir) ;;
+  *)
+    echo "Hôte inconnu: $host. Utilise muk ou gardevoir, ou BONSLY_HOST." >&2
+    exit 1
+    ;;
+esac
+
+link="$HOME/.config/home-manager"
+if [ -e "$link" ] && [ ! -L "$link" ]; then
+  echo "$link existe et n'est pas un lien. Retire-le avant setup." >&2
+  exit 1
 fi
+mkdir -p "$HOME/.config"
+ln -sfn "$root/home-manager" "$link"
+
+echo "Activation de NixOS ($host)..."
+sudo nixos-rebuild switch --flake "$root/nixos#$host" \
+  --option experimental-features "nix-command flakes"
+
+echo "Activation de Home Manager (monzey@$host)..."
+hm=$(nix build --no-link --print-out-paths \
+  "$root/home-manager#homeConfigurations.monzey@$host.activationPackage")
+"$hm/activate"

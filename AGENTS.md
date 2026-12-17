@@ -88,6 +88,7 @@ Bonsly root unless stated otherwise.
 ## Build and activation
 
 ```bash
+./setup         # First NixOS and Home Manager activation on a fresh NixOS install
 update -h       # Home Manager switch
 update -s       # NixOS switch (sudo)
 update -r       # Hyprland reload only
@@ -111,6 +112,7 @@ Identify the actual machine before selecting a host output; see the migration no
 
 ## Working conventions
 
+- When you add or change architecture, an entry point, or behavior an agent needs, update the existing note that owns that area in the same change: this file's table, the linked `docs/` page, or the feature `AGENTS.md`. Do not add a document when one already covers it. Versions, hashes and lock revisions stay in the Nix expression or the script that uses them.
 - Agents started by opening an Openvide set (`OPENVIDE_SET_AGENT=1`) work in that set's checkout. The launcher restricts access to Openvide and desktop control for those sessions.
 - For other sessions, use the shared `openvide` skill before editing a repository or creating a worktree.
   Keep the checkout already selected for the task. For a new task, prefer the main checkout when
@@ -140,9 +142,11 @@ Identify the actual machine before selecting a host output; see the migration no
 - Global agent guidance is `nixos/modules/agents/AGENTS.md`. Installation appends a
   « Cet hôte » section for `muk`, `gardevoir` or `registeel`. Home Manager installs
   that read-only file at `~/.codex/AGENTS.md`, `~/.grok/AGENTS.md`, `~/.gemini/AGENTS.md`
-  and `~/.config/opencode/AGENTS.md`. The registeel profile installs the same paths
-  for `admin`. RTK appends its Codex section to the Codex copy on the Home Manager
-  hosts. A custom `CODEX_HOME` needs separate wiring. Codex settings remain in
+  and `~/.config/opencode/AGENTS.md`. Home Manager also installs it at
+  `~/.claude/CLAUDE.md` on `muk` and `gardevoir`. The registeel profile installs the
+  four `AGENTS.md` paths for `admin`. RTK appends its Codex section to the Codex copy
+  and `@RTK.md` to the Claude copy on the Home Manager hosts. A custom `CODEX_HOME`
+  needs separate wiring. Codex settings remain in
   `~/.codex/config.toml` outside Bonsly.
 - Keep the single native Claude installation at the upstream-managed `~/.local/bin/claude` symlink.
   Do not replace it with a Home Manager file or reinstall nixpkgs `claude-code`. Preserve unrelated

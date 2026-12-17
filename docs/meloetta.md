@@ -34,7 +34,7 @@ force pas cet input.
 - Le module crée le compte `meloetta:meloetta`, domicile `/var/lib/meloetta`
   en mode `0700`. Le PATH du service contient le paquet Meloetta, Git, Bash,
   puis `runtimePackages` : Codex, `bubblewrap`, `devenv`, Nix, Python 3 et
-  ripgrep. Codex `0.177.4` vient de
+  ripgrep. Le paquet Codex vient de
   [`nixos/packages/codex.nix`](../nixos/packages/codex.nix), l’archive npm
   qui place `codex-code-mode-host` à côté du binaire réel. L’archive GitHub
   ne contient que `codex` et fait échouer chaque appel d’outil.
@@ -47,14 +47,14 @@ force pas cet input.
 - Préparer deux clones appartenant à `meloetta`, URL distante sans jeton,
   hors des espaces de travail :
   - `/srv/meloetta`, dépôt Meloetta (`workspace.source: .`) ;
-  - `/srv/meloetta/repos/bonsly`, dépôt Bonsly (`workspace.source: repos/bonsly`).
-  Le répertoire de lancement est `/srv/meloetta`. Les tmpfiles créent ce
-  répertoire en `0750 meloetta:meloetta`.
+  - `/srv/bonsly`, dépôt Bonsly (`workspace.source: /srv/bonsly`).
+  Le répertoire de lancement est `/srv/meloetta`. Les tmpfiles créent ces
+  répertoires en `0750 meloetta:meloetta`.
 - Garder les fichiers workflow dans ces clones :
 
   | Workflow | Fichier | Racine déclarée | État persistant |
   | --- | --- | --- | --- |
-  | `bonsly` | `/srv/meloetta/repos/bonsly/WORKFLOW.md` | `/tmp/meloetta-workspaces-bonsly` | `/var/lib/meloetta/workflows/bonsly` |
+  | `bonsly` | `/srv/bonsly/WORKFLOW.md` | `/tmp/meloetta-workspaces-bonsly` | `/var/lib/meloetta/workflows/bonsly` |
   | `meloetta` | `/srv/meloetta/WORKFLOW.md` | `/tmp/meloetta-workspaces-monzey` | `/var/lib/meloetta/workflows/meloetta` |
 
   `PrivateTmp` isole `/tmp`. Chaque racine est un montage lié de l’état

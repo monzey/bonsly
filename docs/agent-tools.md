@@ -10,19 +10,17 @@ generated files and mutable upstream installations have different ownership.
 `nixos/modules/agents/render.nix` appends a « Cet hôte » section for the machine that
 installs the file. `home-manager/modules/agents/default.nix` installs that text for
 `muk` and `gardevoir`. `nixos/modules/agents-host.nix`, imported by the registeel
-profile, installs it for the `admin` account. The four paths below are the same on
-every host:
+profile, installs it for the `admin` account. The four `AGENTS.md` paths below are
+the same on every host. Home Manager also installs `~/.claude/CLAUDE.md` on `muk`
+and `gardevoir`.
 
 | Agent | Installed file | Why this file |
 |-------|----------------|---------------|
 | Codex | `~/.codex/AGENTS.md` | Codex reads `AGENTS.override.md` in its home when that file is non-empty, otherwise `AGENTS.md`. Bonsly does not create the override. The RTK module appends its Codex section to this same file. |
-| Grok | `~/.grok/AGENTS.md` | Grok 1.0.112 loads this path as a global `agents_md` file (`grok inspect` on an isolated `GROK_HOME`, including when the file is a symlink). `~/.grok/rules/*.md` is a second global channel and is left unused so the text is not loaded twice. |
+| Grok | `~/.grok/AGENTS.md` | Grok loads this path as a global `agents_md` file, including when the file is a symlink. `~/.grok/rules/*.md` is a second global channel and is left unused so the text is not loaded twice. |
 | OpenCode | `~/.config/opencode/AGENTS.md` | OpenCode loads this file before project `AGENTS.md` files. When it exists, OpenCode does not also load `~/.claude/CLAUDE.md`. |
 | Antigravity | `~/.gemini/AGENTS.md` | The CLI loads this standalone global file with no frontmatter. `GEMINI.md`, `~/.gemini/config/AGENTS.md` and `~/.gemini/config/GEMINI.md` are also global and are not installed: Antigravity concatenates every global rules file. |
-
-Codex CLI 0.177.4, OpenCode 2.3.2 and Antigravity CLI 1.5.31 were the installed versions
-when these locations were checked. Codex and Antigravity follow their current upstream
-docs; Grok was also checked with `grok inspect`.
+| Claude | `~/.claude/CLAUDE.md` | Claude Code's user instructions, on `muk` and `gardevoir` only. The RTK module appends `@RTK.md`, which loads `~/.claude/RTK.md`. The Bash `PreToolUse` hook rewrites command output; this file does not. |
 
 The same module installs the `discover-projects` command. The skill of the same name,
 in `home-manager/configs/skills/discover-projects/`, is the procedure: local Git remotes
@@ -42,7 +40,7 @@ unmanaged, and the links are read-only.
 | `~/.grok/skills` | Grok's own user skill directory. A skill linked both here and in `~/.agents/skills` is deduplicated; this copy wins. |
 | `~/.claude/skills` | Claude Code. OpenCode and Grok also scan it as a compatibility path. |
 
-Codex 0.176 and later omit skill descriptions from the initial skill list unless
+Codex omits skill descriptions from the initial skill list unless
 `omit_skill_descriptions` is disabled. The global guidance names `discover-projects`
 so the skill remains reachable without that description.
 
@@ -78,10 +76,10 @@ opencode runs in an FHS env (see `home-manager/modules/opencode/default.nix`)
 ## RTK and Copilot
 
 Both hosts install RTK from the pinned unstable input via `home-manager/modules/rtk/`, imported by
-the shared `home-manager/home.nix`. Its pinned binary generates Codex, OpenCode, Copilot CLI and
-Antigravity integration files during the build. The module declares Claude's `PreToolUse` hook
-with the pinned RTK binary. Home Manager applies it before `rtk init` installs the Claude
-documentation. Grok has no RTK integration. Copilot's npm prefix is separate from its
+the shared `home-manager/home.nix`. Its pinned binary generates Codex, OpenCode, Copilot CLI,
+Antigravity and Claude instruction files during the build. The module links `~/.claude/RTK.md`,
+appends `@RTK.md` to the managed `CLAUDE.md`, and declares Claude's `PreToolUse` hook with the
+pinned RTK binary. Grok has no RTK integration. Copilot's npm prefix is separate from its
 standard `~/.copilot` configuration directory; do not export that prefix as `COPILOT_HOME`.
 
 ## Antigravity CLI

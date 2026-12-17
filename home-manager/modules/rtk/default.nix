@@ -1,4 +1,4 @@
-{ config, lib, pkgs, unstablePkgs, ... }:
+{ lib, pkgs, unstablePkgs, ... }:
 
 let
   rtk = unstablePkgs.rtk;
@@ -34,6 +34,20 @@ in
     ".copilot/hooks/rtk-rewrite.json".source = "${integrations}/.copilot/hooks/rtk-rewrite.json";
     ".copilot/copilot-instructions.md".source = "${integrations}/.copilot/copilot-instructions.md";
     ".gemini/config/plugins/rtk".source = "${integrations}/.gemini/config/plugins/rtk";
+    # rtk init --opencode also writes Claude's RTK.md. The hook below does the
+    # rewriting; this file only tells Claude what the condensed output means.
+    ".claude/RTK.md" = {
+      source = "${integrations}/.claude/RTK.md";
+      force = true;
+    };
+    ".claude/CLAUDE.md" = {
+      text = lib.mkAfter ''
+
+        @RTK.md
+      '';
+      # The previous activation left a regular file here.
+      force = true;
+    };
   };
   xdg.configFile."opencode/plugins/rtk.ts".source = "${integrations}/.config/opencode/plugins/rtk.ts";
 
@@ -43,10 +57,4 @@ in
       hooks = [ { type = "command"; command = "${rtk}/bin/rtk hook claude"; } ];
     }
   ];
-
-  # Install RTK's Claude documentation after Home Manager writes the hook.
-  home.activation.rtkClaude = config.lib.dag.entryAfter [ "claudeCodeSettings" ] ''
-    run env PATH=${lib.makeBinPath [ rtk pkgs.coreutils pkgs.bash pkgs.git ]} \
-      ${rtk}/bin/rtk init -g --auto-patch --no-trust-filters
-  '';
 }

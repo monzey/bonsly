@@ -34,6 +34,10 @@
   dans le même checkout.
 - Distinguer une modification écrite, une configuration appliquée et un résultat
   testé. Ne pas présenter une étape prévue comme une action accomplie.
+- Quand tu ajoutes ou modifies de l'architecture ou du code, mets à jour dans
+  le même changement le document qui couvre déjà cette zone. Pas de nouveau
+  document si une page existe. Les versions, empreintes et révisions Nix
+  restent dans l'expression ou le script, pas dans la documentation.
 
 ## Questions liées à mon ordinateur
 

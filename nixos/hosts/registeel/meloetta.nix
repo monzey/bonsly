@@ -2,6 +2,7 @@
 
 let
   checkout = "/srv/meloetta";
+  bonsly = "/srv/bonsly";
   # Root-only token files provisioned by hand: github-tracker, github-publish.
   # Creating `enabled` here allows the service to start.
   secrets = "/var/lib/meloetta-secrets";
@@ -28,7 +29,7 @@ in
     maxConcurrentAgents = 2;
     workflows = {
       bonsly = {
-        workflowFile = "${checkout}/repos/bonsly/WORKFLOW.md";
+        workflowFile = "${bonsly}/WORKFLOW.md";
         workspaceRoot = "/tmp/meloetta-workspaces-bonsly";
       };
       meloetta = {
@@ -42,6 +43,7 @@ in
 
   systemd.tmpfiles.rules = [
     "d ${checkout} 0750 meloetta meloetta -"
+    "d ${bonsly} 0750 meloetta meloetta -"
     "d ${secrets} 0700 root root -"
   ];
 

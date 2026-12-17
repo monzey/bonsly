@@ -107,7 +107,7 @@ sur la console (étape 4) restent manuels.
    [Options de nixos-anywhere](https://nix-community.github.io/nixos-anywhere/reference.html)
 
    ```sh
-   installer='github:nix-community/nixos-anywhere/58bdb570377fd6e8b6c59132daa649617d19833e'
+   installer=$(awk -F"'" '/^installer=/{print $2; exit}' home-manager/scripts/install-registeel.sh)
    nix run "$installer" -- --phases kexec --build-on local \
      --store-paths "$build_dir/disko" "$build_dir/system" \
      --target-host "debian@$vps" --ssh-port 22 --post-kexec-ssh-port 22 \
