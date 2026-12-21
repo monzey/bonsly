@@ -87,8 +87,8 @@ l’unité, puis le lanceur exporte les variables et efface
 
 | Fichier | Variable | Usage |
 | --- | --- | --- |
-| `github-tracker` | `MELOETTA_GITHUB_TOKEN` | Lecture des trackers. `Issues: Read` sur `monzey/arceus` et `monzey/meloetta`. |
-| `github-publish` | `MELOETTA_GITHUB_PUBLISH_TOKEN` | Publication. Sur `monzey/bonsly` et `monzey/meloetta` : `Contents: Read and write`, `Pull requests: Read and write`, `Actions: Read`. Sur `monzey/arceus` : `Issues: Read and write`. |
+| `github-tracker` | `MELOETTA_GITHUB_TOKEN` | Lecture des trackers. `Issues: Read` sur `monzey/bonsly` et `monzey/meloetta`. |
+| `github-publish` | `MELOETTA_GITHUB_PUBLISH_TOKEN` | Publication. Sur `monzey/bonsly` et `monzey/meloetta` : `Contents: Read and write`, `Pull requests: Read and write`, `Issues: Read and write`, `Actions: Read`. |
 | `enabled` | — | Fichier vide. Sa présence lève `ConditionPathExists` et autorise le démarrage. |
 
 Les deux workflows partagent ces jetons. Après une rotation, redémarrer
@@ -108,7 +108,7 @@ sont prêts. Tant que le fichier est absent, l’unité reste inactive même si
    les changements non publiés avant la bascule.
    [Arrêt progressif](https://github.com/monzey/meloetta#arr%C3%AAt-progressif-avant-maintenance)
 2. Retirer les workflows Bonsly et Meloetta de la commande de développement.
-   Vérifier que le développement ne lit plus `repo:bonsly` sur `monzey/arceus`
+   Vérifier que le développement ne lit plus le tracker `monzey/bonsly`
    ni le tracker `monzey/meloetta`, puis créer `enabled` sur `registeel` et
    démarrer `meloetta.service`.
 3. Pour revenir au développement, drainer le VPS puis retirer `enabled` :
@@ -148,8 +148,8 @@ Pour accéder au tableau de bord depuis gardevoir, utiliser le
    Ouvrir `http://127.0.0.1:8080` sur ce poste.
    [Tableau de bord](https://github.com/monzey/meloetta#consulter-le-tableau-de-bord-local)
 
-3. Vérifier un cycle de lecture, puis un ticket de recette. Pour Bonsly, les
-   labels sont `meloetta` et `repo:bonsly` sur `monzey/arceus`. Pour Meloetta,
+3. Vérifier un cycle de lecture, puis un ticket de recette. Pour Bonsly, le
+   label est `meloetta` sur `monzey/bonsly`. Pour Meloetta,
    le label est `meloetta` sur `monzey/meloetta`. Confirmer l’agent sous le
    compte `meloetta`, la copie sous la racine du workflow, le push, la PR
    brouillon, la lecture de la CI et la remise en revue. Les journaux ne

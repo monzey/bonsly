@@ -17,7 +17,7 @@ home-manager/         User flake: home.nix + hosts/<host>.nix, modules/, configs
 desktop/caelestia/    Local shell flake and full-history Git subtree
 scripts/check.sh      Isolated verification runner (scripts, Rust, Nix eval, server and Meloetta VMs)
 devenv.nix            Isolated development and verification toolchain shell
-WORKFLOW.md           Meloetta multi-workflow definition (tracker: monzey/arceus)
+WORKFLOW.md           Meloetta multi-workflow definition (tracker: monzey/bonsly)
 .github/              CI workflow (ci.yml) and pull request template
 .specify/             Spec Kit tooling; feature artifacts in specs/
 docs/                 Host, desktop, agent integration and migration notes
