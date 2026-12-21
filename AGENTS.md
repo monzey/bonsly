@@ -66,6 +66,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Install registeel from Debian 13 | `home-manager/scripts/install-registeel.sh` |
 | Edit MCP servers | `home-manager/configs/mcphub/servers.json` |
 | Edit NixOS services | `nixos/configuration.nix` (systemd, networking, etc.) |
+| Edit the shared Cachix binary cache | `nixos/configuration.nix` (`extra-substituters`, `extra-trusted-public-keys`) and `.github/workflows/ci.yml` |
 | Edit Tailscale module | `nixos/modules/tailscale.nix` (imported by `nixos/configuration.nix` and `nixos/hosts/registeel/default.nix`) |
 | Edit the NixOS server baseline | `nixos/modules/server.nix` and `nixos/tests/server.nix` |
 | Edit the registeel VPS profile | `nixos/hosts/registeel/` and `docs/registeel.md` |
@@ -102,6 +103,17 @@ install-registeel -i cle  # Install registeel from Debian 13 (kexec, then efface
 For verification without activation (or inside an isolated workspace/CI), use `./scripts/check.sh`
 (`--scripts`, `--rust`, `--nix --stub-meloetta`, `--server-vm`, `--meloetta-vm`) or
 `devenv tasks run check:all`.
+
+`muk` and `gardevoir` share the public binary cache `https://bonsly.cachix.org`.
+The substituter and its public key live in `nixos/configuration.nix`. `registeel`
+keeps the Nix settings in `nixos/hosts/registeel/vps.nix`, so the VPS store stays
+limited to its own closure. The Nix jobs in `.github/workflows/ci.yml`
+(`nix-eval`, `nixos-server`, `nixos-meloetta`) use the same cache through
+`cachix/cachix-action` (pinned by full commit SHA). A run pushes only when the
+`CACHIX_AUTH_TOKEN` secret is present; a pull request without that secret stays
+read-only. The `cachix` CLI is in the shared Home Manager package list for a
+manual push from `muk` or `gardevoir`. Keep the auth token outside the repository.
+After merge, run `update -s` on `muk` and `gardevoir`, then `update -h` to install the CLI.
 
 `update -h` and `update -s` resolve their flakes from cwd or `BONSLY_FLAKE` (repo root or the
 corresponding flake directory); Home Manager also falls back to `~/.config/home-manager`.

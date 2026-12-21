@@ -99,6 +99,7 @@
     ripgrep
     bat
     btop
+    cachix
     vesktop
     vbam
     unzip
