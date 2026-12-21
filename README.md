@@ -50,11 +50,11 @@ After initial activation, place your private SSH key at `home-manager/configs/ss
 ### Daily updates
 
 ```bash
-update -h      # Switch Home Manager
-update -s      # Switch NixOS (sudo)
+update -h      # Switch Home Manager via nh
+update -s      # Switch NixOS via nh
 update -r      # Reload Hyprland
 update -hsr    # All three
-update -v      # Build, test, and deploy registeel from gardevoir
+update -v      # Deploy registeel from gardevoir or muk (build, test, fresh SSH, boot)
 ```
 
 ### Verification (without activating)
