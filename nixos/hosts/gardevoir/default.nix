@@ -1,5 +1,19 @@
 { config, lib, pkgs, ... }:
 
+let
+  builderKeyDir = ./builder-keys;
+  builderKeyEntries = builtins.readDir builderKeyDir;
+  builderPubKeys = lib.filter (key: key != "") (
+    map (
+      name:
+      lib.removeSuffix "\n" (lib.strings.trim (builtins.readFile (builderKeyDir + "/${name}")))
+    ) (
+      lib.filter (
+        name: builderKeyEntries.${name} == "regular" && lib.hasSuffix ".pub" name
+      ) (builtins.attrNames builderKeyEntries)
+    )
+  );
+in
 {
   imports = [
     ../../configuration.nix
@@ -7,6 +21,34 @@
   ];
 
   networking.hostName = "gardevoir";
+
+  # SSH for muk's remote builder. The daemon listens on every interface;
+  # the firewall accepts TCP 22 only on Tailscale. See docs/gardevoir.md.
+  services.openssh = {
+    enable = true;
+    openFirewall = false;
+    settings = {
+      AuthenticationMethods = "publickey";
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
+  networking.firewall.interfaces.${config.services.tailscale.interfaceName}.allowedTCPPorts =
+    config.services.openssh.ports;
+
+  users.groups.nix-builder = { };
+  users.users.nix-builder = {
+    isSystemUser = true;
+    group = "nix-builder";
+    description = "Remote Nix builder";
+    home = "/var/lib/nix-builder";
+    createHome = true;
+    shell = pkgs.bashInteractive;
+    hashedPassword = "!";
+    openssh.authorizedKeys.keys = builderPubKeys;
+  };
+  nix.settings.trusted-users = [ "nix-builder" ];
 
   boot.loader = {
     systemd-boot.enable = lib.mkForce false;

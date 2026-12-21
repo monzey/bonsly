@@ -1,0 +1,2 @@
+# Public keys (*.pub) for the nix-builder account are read from this directory.
+# Keep the matching private key on muk at /etc/nix/builder_ed25519. See docs/gardevoir.md.
