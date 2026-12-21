@@ -6,6 +6,7 @@
       common = { };
       muk = { };
       gardevoir = { };
+      registeel = { };
     };
 
     homeModules = {

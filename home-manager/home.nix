@@ -127,6 +127,9 @@
     rofi
     uv
     bubblewrap
+    sops
+    age
+    ssh-to-age
 
     unstablePkgs.google-chrome
     unstablePkgs.firefox-devedition
