@@ -14,11 +14,11 @@
     },
     "bonsly-private": {
       "locked": {
-        "lastModified": 1797858870,
-        "narHash": "sha256-9r9RvKJ6jkTpxy150H/w2bJoxffjSCm9Kiz+SUXEIb0=",
+        "lastModified": 1797860675,
+        "narHash": "sha256-JArAHmyh+i/stmP0tHklh3FX3BXCq3oB3Wd6zW2du/Y=",
         "ref": "refs/heads/main",
-        "rev": "345e64de3a063d6bcea8f464db0bb94b8279896e",
-        "revCount": 3,
+        "rev": "c6e23c51368ffb246272b3a32ca6466128c16cbc",
+        "revCount": 4,
         "type": "git",
         "url": "ssh://git@github.com/monzey/bonsly-private.git"
       },
