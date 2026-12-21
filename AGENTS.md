@@ -91,11 +91,11 @@ Bonsly root unless stated otherwise.
 
 ```bash
 ./setup         # First NixOS and Home Manager activation on a fresh NixOS install
-update -h       # Home Manager switch
-update -s       # NixOS switch (sudo)
+update -h       # Home Manager switch via nh
+update -s       # NixOS switch via nh
 update -r       # Hyprland reload only
 update -hsr     # All three
-update -v       # Deploy registeel from gardevoir (build, test, fresh SSH, boot)
+update -v       # Deploy registeel from gardevoir or muk (build, test, fresh SSH, boot)
 install-registeel -i cle  # Install registeel from Debian 13 (kexec, then effacer)
 ```
 
@@ -107,9 +107,11 @@ For verification without activation (or inside an isolated workspace/CI), use `.
 corresponding flake directory); Home Manager also falls back to `~/.config/home-manager`.
 Outputs are NixOS `muk` / `gardevoir` and Home Manager `monzey@muk` / `monzey@gardevoir`.
 Selection uses hostname unless `BONSLY_HOST` overrides it; unknown hosts fail before switching.
-`update -v` ignores `BONSLY_HOST` and runs only when `hostname` is `gardevoir`. It reads
-`BONSLY_REGISTEEL_ADMIN_ADDRESS` from the environment or `~/.config/home-manager/.env`
-(`home-manager/.env.example`). It does not reboot the VPS.
+`update -v` ignores `BONSLY_HOST` and requires an actual hostname of `gardevoir`
+or `muk`. It builds locally in pure mode and targets `admin@registeel` over Tailscale
+(override with `BONSLY_REGISTEEL_TARGET`). Verify tailnet SSH before deploying as this
+closes public SSH. It does not reboot the VPS. Only the initial Debian installer needs
+`BONSLY_REGISTEEL_ADMIN_ADDRESS`. See [registeel](docs/registeel.md).
 Identify the actual machine before selecting a host output; see the migration notes for an old hostname.
 
 ## Working conventions

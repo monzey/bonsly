@@ -8,7 +8,7 @@ usage() {
   echo "  -h  Update Home Manager"
   echo "  -r  Reload Hyprland"
   echo "  -s  Update NixOS system"
-  echo "  -v  Deploy registeel from gardevoir (build, test, fresh SSH, boot)"
+  echo "  -v  Deploy registeel from gardevoir or muk (build, test, fresh SSH, boot)"
   echo "  Options can be combined (e.g. update -hrs)"
   echo "  BONSLY_HOST=muk|gardevoir overrides hostname detection"
   exit 1
@@ -68,32 +68,22 @@ resolve_flake() {
 }
 
 deploy_registeel() {
-  if [ "$(hostname)" != gardevoir ]; then
-    echo "update -v se lance depuis gardevoir." >&2
-    exit 1
-  fi
-
-  if [ -z "${BONSLY_REGISTEEL_ADMIN_ADDRESS:-}" ] && [ -f "$HOME/.config/home-manager/.env" ]; then
-    set -a
-    # shellcheck disable=SC1091
-    . "$HOME/.config/home-manager/.env"
-    set +a
-  fi
-
-  if [ -z "${BONSLY_REGISTEEL_ADMIN_ADDRESS:-}" ]; then
-    echo "BONSLY_REGISTEEL_ADMIN_ADDRESS manquante. Ajoute-la dans ~/.config/home-manager/.env (voir home-manager/.env.example)." >&2
-    exit 1
-  fi
-  export BONSLY_REGISTEEL_ADMIN_ADDRESS
+  case "$(hostname)" in
+    gardevoir|muk) ;;
+    *)
+      echo "update -v se lance depuis gardevoir ou muk." >&2
+      exit 1
+      ;;
+  esac
 
   flake_path=$(resolve_flake nixos)
-  target=admin@54.36.190.198
+  target=${BONSLY_REGISTEEL_TARGET:-admin@registeel}
   build_dir=$(mktemp -d)
   trap 'rm -rf "$build_dir"' EXIT
   here=$PWD
   cd "$build_dir"
   echo "Construction de registeel..."
-  nixos-rebuild build --impure --no-update-lock-file --flake "$flake_path#registeel"
+  nixos-rebuild build --no-update-lock-file --flake "$flake_path#registeel"
   candidate=$(readlink -f result)
   cd "$here"
 
@@ -103,7 +93,7 @@ deploy_registeel() {
   nixos-rebuild test --store-path "$candidate" --target-host "$target" --sudo --no-reexec
 
   echo "Vérification d'une nouvelle connexion SSH..."
-  if ! ssh -4 -o ControlMaster=no -o ControlPath=none -o BatchMode=yes \
+  if ! ssh -o ControlMaster=no -o ControlPath=none -o BatchMode=yes \
     "$target" 'id -un && sudo -n id -u && readlink -f /run/current-system'
   then
     echo "La nouvelle connexion a échoué. La génération de démarrage est inchangée." >&2
@@ -162,7 +152,7 @@ fi
 if $update_home; then
   flake_path=$(resolve_flake home-manager)
   echo "Mise à jour de Home Manager..."
-  home-manager switch --flake "$flake_path#$hm_user@$host"
+  nh home switch "$flake_path" -c "$hm_user@$host"
 fi
 
 if $reload_hyprland; then
@@ -174,7 +164,7 @@ if $update_system; then
   if [ -f "/etc/NIXOS" ]; then
     flake_path=$(resolve_flake nixos)
     echo "Mise à jour de NixOS..."
-    sudo nixos-rebuild switch --flake "$flake_path#$host"
+    nh os switch "$flake_path" -H "$host"
   else
     echo "NixOS system not detected."
   fi
