@@ -153,6 +153,7 @@ local hostBindings = hostBindings or {}
 
 -- Neovide / project workflow
 hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("caelestia-ipc openvide open"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("caelestia-ipc openvide editor"))
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("caelestia-ipc openvide git"))
 hl.bind(mainMod .. " + X", hl.dsp.exec_cmd("caelestia-ipc openvide terminal"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("update-with-notifications"))
@@ -165,6 +166,7 @@ hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + SHIFT + SPACE", hl.dsp.exec_cmd("caelestia-ipc workspaces create"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + SHIFT + BACKSPACE", hl.dsp.exec_cmd("caelestia-ipc lock lock"))
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))
@@ -242,7 +244,7 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true 
 
 -- Custom
 hl.bind("SUPER + TAB", hl.dsp.exec_cmd("qs ipc -c overview call overview toggle"))
-hl.bind(mainMod .. " + CTRL + SPACE", hl.dsp.exec_cmd("caelestia-ipc openvide switchWorkspace"))
+hl.bind(mainMod .. " + CTRL + SPACE", hl.dsp.exec_cmd("caelestia-ipc workspaces switchWorkspace"))
 hl.bind(mainMod .. " + CTRL + O", hl.dsp.exec_cmd("caelestia-ipc openvide switchSet"))
 
 --------------------------------

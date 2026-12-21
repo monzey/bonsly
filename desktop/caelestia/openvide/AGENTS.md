@@ -45,16 +45,19 @@ stay in Bonsly's `home-manager/configs/hyprland/`. The shared agent workflow is
 
 ## Behaviour to preserve
 
-- The workspace picker lists live Steam game workspaces named `steam-<id>` whenever opened. Its IPC entry point is `openvide switchWorkspace` in `../modules/Shortcuts.qml`.
+- The workspace picker lists occupied Steam game workspaces (`steam-<id>`) and generic Caelestia workspaces (`dynamic-<name>-workspace`) whenever opened. Its IPC entry point is `workspaces switchWorkspace` in `../modules/Shortcuts.qml`, with `openvide switchWorkspace` as a compatibility alias. The generic creation flow belongs to the Caelestia launcher.
 - Agents launched with a new set inherit `OPENVIDE_SET_AGENT=1` and run in a private mount namespace that hides the installed Openvide scripts, the Home Manager Openvide skill, and the Hyprland and Quickshell control sockets. This also covers the private Codex app-server. Keep terminal devices, Wayland and native handoff sockets accessible.
   Drop inherited and ambient capabilities immediately before starting Bubblewrap, since it rejects capabilities inherited from the desktop session.
 - When that marker is present, the Openvide CLI rejects opening a project, creating a worktree, launching another agent, or sending a task to a set.
 - Select and validate the coding agent before creating worktrees or windows.
-  Reopening a set reuses its windows and does not change its agent.
-- With one or two monitors, the initial editor/agent pair is 65%/35%, agent on
-  the right. Do not rearrange additional windows. Three or more monitors use
-  separate workspaces; keep the existing host monitor mapping.
-- Git and terminal shortcuts are serialized, reuse windows by class and restore
+  Starting a set launches only the agent in the named code workspace with `silent`,
+  without changing the focused workspace. Reopening a live set reuses the agent;
+  `--switch-set` focuses it explicitly. If its agent was closed, it may be restarted.
+- Open Neovide on demand in the code workspace, reusing an existing editor.
+  Lazygit and the terminal also start on demand. New sets use one normal workspace
+  regardless of monitor count. Complete legacy multi-monitor sets retain their
+  existing monitor mapping; standalone agent launches retain the previous layout.
+- Editor, Git and terminal shortcuts are serialized, reuse windows by class and restore
   only code/agent focus. Resolve the set from the underlying workspace; one
   drawer is visible at a time. Hiding a terminal preserves its running shell.
 - Preserve existing worktrees and uncommitted changes. Project/worktree arguments

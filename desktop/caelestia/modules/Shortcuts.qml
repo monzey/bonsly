@@ -136,6 +136,24 @@ Scope {
     }
 
     IpcHandler {
+        function create(): void {
+            if (root.hasFullscreen)
+                return;
+            const screenState = ShellState.forActive();
+            screenState.openvide = false;
+            screenState.launcher = false;
+            screenState.workspaceStep = "name";
+            screenState.launcher = true;
+        }
+
+        function switchWorkspace(): void {
+            root.openOpenvide("workspace", "");
+        }
+
+        target: "workspaces"
+    }
+
+    IpcHandler {
         function toggle(drawer: string): void {
             if (list().split("\n").includes(drawer)) {
                 if (root.hasFullscreen && ["launcher", "openvide", "session", "dashboard"].includes(drawer))
@@ -193,6 +211,10 @@ Scope {
 
         function terminal(): void {
             Hypr.toggleProjectTerminal();
+        }
+
+        function editor(): void {
+            Hypr.openProjectEditor();
         }
 
         target: "openvide"

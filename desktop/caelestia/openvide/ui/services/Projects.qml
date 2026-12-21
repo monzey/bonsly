@@ -28,7 +28,7 @@ Singleton {
             return qsTr("Agent — %1").arg(repoName);
         }
         if (step === "workspace")
-            return qsTr("Steam workspaces");
+            return qsTr("Switch workspace");
         if (step === "switch")
             return qsTr("Switch set");
         if (step === "repo")

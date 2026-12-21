@@ -69,10 +69,6 @@ launch_on_workspace() {
 
 # Keep the graph and push commands in a drawer toggled by openvide's Git shortcut.
 # Worktrees and remotes stay visible; Neovim remains the diff viewer.
-launch_lazygit_special() {
-  ensure_lazygit "$1" "$2" "special:$1-lazygit"
-}
-
 ensure_lazygit() {
   local proj="$1" dir="$2" workspace="$3"
   mkdir -p "$project_state_dir"
@@ -158,14 +154,16 @@ open_terminal() {
 }
 
 open_git() {
-  local proj="$1" dir workspace monitors
+  local proj="$1" dir workspace
   shift
   dir=$(resolve_project_directory "$proj" "$@") || return 1
-  monitors=$(monitor_count)
-  workspace="$proj-lazygit"
-  ((monitors >= 3)) || workspace="special:$workspace"
+  workspace="special:$proj-lazygit"
+  # Older multi-monitor sets retain their dedicated Git workspace.
+  if has_three_monitors && hyprctl workspaces -j | jq -e --arg ws "$proj-opencode" 'any(.[]; .name == $ws)' >/dev/null; then
+    workspace="$proj-lazygit"
+  fi
   ensure_lazygit "$proj" "$dir" "$workspace"
-  if ((monitors < 3)); then
+  if [[ "$workspace" == special:* ]]; then
     hyprctl dispatch "hl.dsp.workspace.toggle_special($(lua_string "$proj-lazygit"))"
   else
     hyprctl dispatch "hl.dsp.focus({ workspace = $(lua_string "name:$workspace") })"
@@ -192,10 +190,10 @@ return_to_project() {
 
 toggle_project_tool() {
   local tool="$1"
-  [[ "$tool" == lazygit || "$tool" == terminal ]] || return 1
+  [[ "$tool" == lazygit || "$tool" == terminal || "$tool" == editor ]] || return 1
   mkdir -p "$project_state_dir"
   (
-    # Both shortcuts share the lock, including window creation and focus changes.
+    # Tool shortcuts share the lock, including window creation and focus changes.
     # Query Hyprland inside it so queued keypresses never use stale QML state.
     flock -w 30 8 || return 1
     local monitor workspace special proj clients active target target_workspace
@@ -212,6 +210,18 @@ toggle_project_tool() {
       return 0
     fi
     clients=$(hyprctl clients -j)
+    local -a pids
+    mapfile -t pids < <(jq -r --arg proj "$proj" \
+      '.[] | select(.workspace.name as $ws |
+        ["code", "opencode", "lazygit", "terminal"] | any(. as $suffix |
+          $ws == ($proj + "-" + $suffix) or $ws == ("special:" + $proj + "-" + $suffix))) | .pid' <<<"$clients")
+    if [[ "$tool" == editor ]]; then
+      if [[ -n "$special" ]]; then
+        hyprctl dispatch "hl.dsp.workspace.toggle_special($(lua_string "${special#special:}"))"
+      fi
+      open_editor "$proj" "$clients" "${pids[@]}"
+      return
+    fi
     if [[ -z "$special" && ( "$workspace" == "$proj-code" || "$workspace" == "$proj-opencode" ) ]]; then
       active=$(hyprctl activewindow -j)
       jq -n --arg ws "$workspace" --arg address "$(jq -r '.address // ""' <<<"$active")" \
@@ -239,11 +249,6 @@ toggle_project_tool() {
       fi
       return
     fi
-    local -a pids
-    mapfile -t pids < <(jq -r --arg proj "$proj" \
-      '.[] | select(.workspace.name as $ws |
-        ["code", "opencode", "lazygit", "terminal"] | any(. as $suffix |
-          $ws == ($proj + "-" + $suffix) or $ws == ("special:" + $proj + "-" + $suffix))) | .pid' <<<"$clients")
     if [[ "$tool" == terminal ]]; then
       open_terminal "$proj" "${pids[@]}"
     else
@@ -257,6 +262,26 @@ launch_neovide() {
   launch_on_workspace "name:$proj-code" env \
     OPENVIDE_NVIM_PROFILE="$openvide_dir/profiles/neovim.lua" OPENVIDE_NVIM_COMPACT="$compact" \
     neovide --chdir "$dir" -- --listen "$socket" -c 'lua dofile(vim.env.OPENVIDE_NVIM_PROFILE)'
+}
+
+open_editor() {
+  local proj="$1" clients="$2" dir target socket compact=1
+  shift 2
+  dir=$(resolve_project_directory "$proj" "$@") || return 1
+  target=$(jq -r --arg ws "$proj-code" \
+    '[.[] | select(.workspace.name == $ws and (.class | ascii_downcase) == "neovide")][0].address // empty' <<<"$clients")
+  if [[ -n "$target" ]]; then
+    hyprctl dispatch "hl.dsp.focus({ window = $(lua_string "address:$target") })"
+    return
+  fi
+  socket="$HOME/.cache/nvim/$proj.pipe"
+  rm -f -- "$socket"
+  if jq -e --arg ws "$proj-opencode" 'any(.[]; .workspace.name == $ws)' <<<"$clients" >/dev/null; then
+    compact=0
+  fi
+  hyprctl dispatch "hl.dsp.focus({ workspace = $(lua_string "name:$proj-code") })"
+  launch_neovide "$proj" "$dir" "$socket" "$compact"
+  wait_for_window "$proj-code" neovide >/dev/null
 }
 
 wait_for_window() {
@@ -302,6 +327,15 @@ launch_agent_window() {
   workspace="$proj-code"
   class="openvide-agent-$proj"
 
+  if [[ "$launch_mode" == set ]]; then
+    launch_on_workspace "name:$workspace silent" kitty --class "$class" --directory "$dir" --hold "${agent_command[@]}"
+    if ! wait_for_window "$workspace" "$class" >/dev/null; then
+      printf 'Openvide: timed out waiting for the agent window.\n' >&2
+      return 1
+    fi
+    return
+  fi
+
   monitors=$(monitor_count 2>/dev/null || true)
   if [[ "$monitors" != 1 && "$monitors" != 2 ]] ||
     ! hyprctl workspaces -j | jq -e --arg ws "$workspace" 'any(.[]; .name == $ws)' >/dev/null; then
@@ -344,69 +378,34 @@ launch_agent_window() {
 }
 
 switch_set() {
-  local proj="$1"
+  local proj="$1" workspaces target
   [[ -n "$proj" ]] || exit 0
-
-  if ! has_three_monitors; then
-    hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$proj-code\" })"
-    return
+  workspaces=$(hyprctl workspaces -j)
+  # New sets contain only the code workspace until a tool is requested.
+  # Apply the old monitor arrangement only to a complete legacy set.
+  if has_three_monitors && jq -e --arg proj "$proj" \
+    'map(.name) | contains([$proj + "-code", $proj + "-opencode", $proj + "-lazygit"])' <<<"$workspaces" >/dev/null; then
+    hyprctl dispatch "hl.dsp.workspace.move({ workspace = $(lua_string "name:$proj-lazygit"), monitor = \"DP-6\" })"
+    hyprctl dispatch "hl.dsp.workspace.move({ workspace = $(lua_string "name:$proj-code"), monitor = \"DP-7\" })"
+    hyprctl dispatch "hl.dsp.workspace.move({ workspace = $(lua_string "name:$proj-opencode"), monitor = \"DP-5\" })"
+    hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-6" })'
+    hyprctl dispatch "hl.dsp.focus({ workspace = $(lua_string "name:$proj-lazygit") })"
+    hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-5" })'
+    hyprctl dispatch "hl.dsp.focus({ workspace = $(lua_string "name:$proj-opencode") })"
+    hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-7" })'
   fi
-
-  hyprctl dispatch "hl.dsp.workspace.move({ workspace = \"name:$proj-lazygit\",  monitor = \"DP-6\" })"
-  hyprctl dispatch "hl.dsp.workspace.move({ workspace = \"name:$proj-code\",     monitor = \"DP-7\" })"
-  hyprctl dispatch "hl.dsp.workspace.move({ workspace = \"name:$proj-opencode\", monitor = \"DP-5\" })"
-  hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-6" })'
-  hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$proj-lazygit\" })"
-  hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-5" })'
-  hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$proj-opencode\" })"
-  hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-7" })'
-  hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$proj-code\" })"
-}
-
-create_set() {
-  local proj="$1"
-  local dir="$2"
-  local agent="$3"
-  local socket="$HOME/.cache/nvim/$proj.pipe"
-
-  rm -f "$socket"
-
-  local monitors
-  monitors=$(monitor_count)
-
-  if ((monitors < 3)); then
-    hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$proj-code\" })"
-    launch_neovide "$proj" "$dir" "$socket" 1
-    launch_lazygit_special "$proj" "$dir"
-    sleep 0.5
-    launch_agent_window "$dir" "$agent" set
-    return
-  fi
-
-  hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-6" })'
-  hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$proj-lazygit\" })"
-  ensure_lazygit "$proj" "$dir" "$proj-lazygit"
-
-  hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-5" })'
-  hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$proj-opencode\" })"
-
-  hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-7" })'
-  hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$proj-code\" })"
-  launch_neovide "$proj" "$dir" "$socket" 0
-
-  sleep 0.5
-  switch_set "$proj"
-
-  hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-5" })'
-  hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$proj-opencode\" })"
-  launch_agent_window "$dir" "$agent" set
+  target=$(jq -er --arg code "$proj-code" --arg agent "$proj-opencode" \
+    'map(.name) | if index($code) then $code elif index($agent) then $agent else empty end' <<<"$workspaces") || return 1
+  hyprctl dispatch "hl.dsp.focus({ workspace = $(lua_string "name:$target") })"
 }
 
 list_workspaces() {
   hyprctl workspaces -j | jq '
-    [.[] | select(.name | test("^steam-[0-9]+$"))]
+    [.[] | select((.name | test("^steam-[0-9]+$|^dynamic-.+-workspace$")) and .windows > 0)]
     | sort_by(.name)
-    | map({kind: .monitor, value: (.id | tostring), label: .name, icon: "space_dashboard"})
+    | map({kind: .monitor, value: (.id | tostring),
+        label: (if (.name | startswith("dynamic-")) then (.name | ltrimstr("dynamic-") | rtrimstr("-workspace")) else .name end),
+        icon: "space_dashboard"})
   '
 }
 
@@ -464,8 +463,8 @@ list_branches() {
 
 list_sets() {
   hyprctl workspaces -j |
-    jq -r '.[] | select(.name | endswith("-code")) | .name[:-5]' |
-    sort |
+    jq -r '.[] | .name | select(endswith("-code") or endswith("-opencode")) | sub("-(open)?code$"; "")' |
+    sort -u |
     while IFS= read -r proj; do printf 'set\t%s\t%s\n' "$proj" "$proj"; done |
     json_list
 }
@@ -479,13 +478,27 @@ open_project() {
 
   local proj
   proj=$(get_proj "$dir")
-  remember_project "$proj" "$dir"
-  if hyprctl workspaces -j | jq -e --arg n "$proj-code" '.[] | select(.name == $n)' >/dev/null 2>&1; then
-    switch_set "$proj"
-  else
+  mkdir -p "$project_state_dir"
+  (
+    flock -w 20 9 || return 1
+    local clients previous
+    clients=$(hyprctl clients -j)
+    if jq -e --arg proj "$proj" 'any(.[]; .workspace.name == ($proj + "-code") or .workspace.name == ($proj + "-opencode"))' <<<"$clients" >/dev/null &&
+      [[ -f "$project_state_dir/$proj.json" ]]; then
+      previous=$(jq -r '.directory // empty' "$project_state_dir/$proj.json")
+      if [[ "$previous" != "$dir" ]]; then
+        printf 'Openvide: set %s is already associated with %s.\n' "$proj" "$previous" >&2
+        return 1
+      fi
+    fi
+    remember_project "$proj" "$dir"
+    if jq -e --arg class "openvide-agent-$proj" --arg code "$proj-code" --arg agent "$proj-opencode" \
+      'any(.[]; .class == $class and (.workspace.name == $code or .workspace.name == $agent))' <<<"$clients" >/dev/null; then
+      return 0
+    fi
     bash "$agent_menu" --check "$dir" "$agent"
-    create_set "$proj" "$dir" "$agent"
-  fi
+    launch_agent_window "$dir" "$agent" set
+  ) 9>"$project_state_dir/$proj.set.lock"
 }
 
 create_worktree() {

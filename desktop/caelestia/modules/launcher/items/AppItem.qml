@@ -21,8 +21,12 @@ Item {
     StateLayer {
         radius: Tokens.rounding.large
         onClicked: {
-            Apps.launch(root.modelData);
-            root.screenState.launcher = false;
+            if (root.screenState.workspaceStep === "app") {
+                Apps.launchInWorkspace(root.modelData, root.screenState);
+            } else {
+                Apps.launch(root.modelData);
+                root.screenState.launcher = false;
+            }
         }
     }
 

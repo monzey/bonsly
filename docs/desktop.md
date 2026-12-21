@@ -51,16 +51,36 @@ automatic sleep timer from Caelestia while retaining screen locking and display 
 After applying both profiles on muk (`update -s && update -h`), run `ssh -t muk claude` from gardevoir to start
 Claude Code on muk.
 
-## Openvide shortcuts
+## Dynamic workspaces and Openvide
 
-`Super+Ctrl+Space` opens the Openvide picker for current Steam game workspaces (`steam-<id>`).
+| Shortcut | Action |
+|---|---|
+| Super+Space | Launch an application or command on the current workspace |
+| Super+Shift+Space | Name a dynamic workspace, then choose its first application or command |
+| Super+Ctrl+Space | Switch between occupied dynamic and Steam game workspaces |
+| Super+Shift+N | Open a project or worktree with an agent in the background |
+| Super+Ctrl+O | Focus an existing Openvide set |
+| Super+N | Open or focus the set's Neovide editor |
+| Super+G | Toggle the set's Lazygit tool |
+| Super+X | Toggle the set's terminal |
 
-`Super + G` invokes `caelestia-ipc openvide git`; project-aware Git toggling and focus restoration
-live in `desktop/caelestia/`.
+The dynamic workspace flow uses Caelestia's existing application launcher
+(`desktop/caelestia/modules/launcher/`), entered through `caelestia-ipc workspaces create`.
+Enter a name, then select an application. Escape returns to the name prompt or cancels.
+In both launchers, when the application search has no results, Enter runs the entered
+command in the configured Kitty terminal using the user's shell (for example `agy`).
+The command terminal opens in the named workspace when using the dynamic workspace flow.
+Spaces become hyphens; names can contain letters, numbers, dots, hyphens and underscores.
+Caelestia launches the application in `dynamic-<name>-workspace` on the focused monitor
+or reuses the existing named workspace. The switcher displays the chosen name without
+the internal prefix and suffix. Empty dynamic workspaces are excluded from the picker;
+Hyprland removes them when they are no longer active. Applications that reuse an existing
+window can follow their own window activation behavior.
 
-`Super + X` invokes `caelestia-ipc openvide terminal` for the current set. Openvide implementation
-and invariants live in `desktop/caelestia/openvide/AGENTS.md`; `desktop/caelestia/services/Hypr.qml` is the desktop
-integration point.
+Openvide starts a single agent terminal silently in the project's code workspace on any
+monitor layout. Select the set with Super+Ctrl+O before opening Neovide, Lazygit or the
+terminal. Openvide implementation and invariants live in `desktop/caelestia/openvide/AGENTS.md`;
+`desktop/caelestia/services/Hypr.qml` is the desktop integration point.
 
 Hyprland hides special workspaces when switching workspace. The `openvide-shortcuts` window rule
 prevents Openvide's Lazygit/terminal windows from inhibiting compositor shortcuts

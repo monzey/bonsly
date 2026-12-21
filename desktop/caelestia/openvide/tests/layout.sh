@@ -16,13 +16,38 @@ mkdir -p "$temporary/bin" "$temporary/home/fixture"
 cat > "$temporary/bin/hyprctl" <<'MOCK'
 #!/usr/bin/env bash
 case "$1" in
-  monitors) printf '[{},{}]\n' ;;
-  workspaces) printf '[{"id":-1337,"name":"fixture-code","monitor":"DP-2"},{"id":-1338,"name":"steam-42","monitor":"DP-1"},{"id":-1339,"name":"steam-other","monitor":"DP-1"}]\n' ;;
-  clients)
-    [[ "${OPENVIDE_TEST_CREATE_SET:-}" == 1 ]] || exit 1
-    printf '[{"class":"openvide-lazygit-agent-fixture","workspace":{"name":"special:agent-fixture-lazygit"}}]\n'
+  monitors)
+    jq -n --arg workspace "${OPENVIDE_TEST_ACTIVE:-fixture-code}" --argjson count "${OPENVIDE_TEST_MONITORS:-2}" \
+      '[{"focused":true,"activeWorkspace":{"name":$workspace},"specialWorkspace":{"name":""}}] + [range($count - 1) | {}]'
     ;;
-  dispatch) printf '%s\n' "$2" >> "$OPENVIDE_TEST_DISPATCH" ;;
+  workspaces)
+    jq -n --argjson mapped "$(if [[ -f "$OPENVIDE_TEST_AGENT_MAPPED" ]]; then echo true; else echo false; fi)" '
+      [{"id":-1337,"name":"fixture-code","monitor":"DP-2"},
+       {"id":-1338,"name":"steam-42","monitor":"DP-1","windows":1},
+       {"id":-1339,"name":"steam-other","monitor":"DP-1"},
+       {"id":-1340,"name":"dynamic-Recherche-workspace","monitor":"DP-2","windows":1},
+       {"id":-1341,"name":"dynamic-Vide-workspace","monitor":"DP-2","windows":0}]
+      + (if $mapped then [{"id":-1342,"name":"agent-fixture-code","monitor":"DP-2","windows":1}] else [] end)'
+    ;;
+  clients)
+    [[ "${OPENVIDE_TEST_NO_CLIENTS:-}" != 1 ]] || exit 1
+    jq -n --argjson mapped "$(if [[ -f "$OPENVIDE_TEST_AGENT_MAPPED" ]]; then echo true; else echo false; fi)" \
+      --argjson editor "$(if [[ -f "$OPENVIDE_TEST_EDITOR_MAPPED" ]]; then echo true; else echo false; fi)" '
+      [{"class":"openvide-agent-fixture","workspace":{"name":"fixture-code"},"pid":42}]
+      + (if $mapped then [{"class":"openvide-agent-agent-fixture","workspace":{"name":"agent-fixture-code"},"pid":43}] else [] end)
+      + (if $editor then [{"class":"neovide","workspace":{"name":"agent-fixture-code"},"address":"0x123","pid":44}] else [] end)'
+    ;;
+  dispatch)
+    printf '%s\n' "$2" >> "$OPENVIDE_TEST_DISPATCH"
+    if [[ "$2" == *'name:agent-fixture-code silent'* && "$2" == *'openvide-agent-agent-fixture'* ]]; then
+      command=${2#hl.dsp.exec_cmd(}
+      command=${command%, \{ workspace =*}
+      bash -c "$(jq -r . <<<"$command")"
+      touch "$OPENVIDE_TEST_AGENT_MAPPED"
+    elif [[ "$2" == *'neovide --chdir'* ]]; then
+      touch "$OPENVIDE_TEST_EDITOR_MAPPED"
+    fi
+    ;;
   *) exit 1 ;;
 esac
 MOCK
@@ -31,14 +56,20 @@ export PATH="$temporary/bin:$PATH"
 export HOME="$temporary/home" XDG_CACHE_HOME="$temporary/cache"
 export XDG_RUNTIME_DIR="$temporary/runtime"
 export OPENVIDE_TEST_DISPATCH="$temporary/dispatch"
+export OPENVIDE_TEST_AGENT_MAPPED="$temporary/agent-mapped"
+export OPENVIDE_TEST_EDITOR_MAPPED="$temporary/editor-mapped"
+touch "$OPENVIDE_TEST_DISPATCH"
 unset OPENVIDE_SET_AGENT
 
 bash "$openvide/scripts/agent-menu.sh" --list | jq -e 'any(.[]; .value == "codex")' >/dev/null
 bash "$openvide/scripts/openvide.sh" --list-sets | jq -e 'any(.[]; .value == "fixture")' >/dev/null
 bash "$openvide/scripts/openvide.sh" --list-workspaces |
-  jq -e 'map(.label) == ["steam-42"]' >/dev/null
+  jq -e 'map(.label) == ["Recherche", "steam-42"]' >/dev/null
+bash "$openvide/scripts/openvide.sh" --switch-workspace -1340
+[[ $(< "$temporary/dispatch") == *'name:dynamic-Recherche-workspace'* ]]
+: > "$temporary/dispatch"
 bash "$openvide/scripts/openvide.sh" --open-project fixture codex
-[[ $(< "$temporary/dispatch") == *'name:fixture-code'* ]]
+[[ ! -s "$temporary/dispatch" ]]
 jq -e --arg directory "$HOME/fixture" '.directory == $directory' \
   "$XDG_CACHE_HOME/caelestia/openvide/fixture.json" >/dev/null
 
@@ -55,6 +86,7 @@ OPENVIDE_SET_AGENT=1 bash "$openvide/scripts/openvide.sh" --list-sets |
   jq -e 'any(.[]; .value == "fixture")' >/dev/null
 
 mkdir -p "$HOME/.agents/skills/openvide" "$HOME/agent-fixture"
+git init -q "$HOME/agent-fixture"
 touch "$HOME/.agents/skills/openvide/SKILL.md"
 cat > "$temporary/bin/kitty" <<'MOCK'
 #!/usr/bin/env bash
@@ -83,7 +115,14 @@ MOCK
 chmod +x "$temporary/bin/openvide-claude" "$temporary/bin/openvide-codex"
 export OPENVIDE_TEST_KITTY="$temporary/kitty-args"
 export OPENVIDE_TEST_HELPER="$temporary/helper"
-OPENVIDE_TEST_CREATE_SET=1 bash "$openvide/scripts/openvide.sh" --open-project agent-fixture claude
+bash "$openvide/scripts/openvide.sh" --open-project agent-fixture claude
+dispatch=$(< "$temporary/dispatch")
+[[ "$dispatch" == *'name:agent-fixture-code silent'* && "$dispatch" != *'hl.dsp.focus'* && "$dispatch" != *neovide* && "$dispatch" != *lazygit* ]]
+bash "$openvide/scripts/openvide.sh" --open-project agent-fixture codex
+[[ $(< "$temporary/dispatch") == "$dispatch" ]]
+OPENVIDE_TEST_MONITORS=3 bash "$openvide/scripts/openvide.sh" --switch-set agent-fixture
+[[ $(tail -n1 "$temporary/dispatch") == 'hl.dsp.focus({ workspace = "name:agent-fixture-code" })' ]]
+[[ $(< "$temporary/dispatch") != *'hl.dsp.workspace.move'* ]]
 agent_args=$(< "$OPENVIDE_TEST_KITTY")
 [[ "$agent_args" == *$'OPENVIDE_SET_AGENT=1\n'"$temporary/bin/setpriv"$'\n--inh-caps=-all\n--ambient-caps=-all\n--\n'"$temporary/bin/bwrap"$'\n--bind\n/\n/\n--dev-bind\n/dev\n/dev\n'* ]]
 for path in "$openvide/scripts" "$XDG_RUNTIME_DIR/hypr" "$XDG_RUNTIME_DIR/quickshell"; do
@@ -91,14 +130,22 @@ for path in "$openvide/scripts" "$XDG_RUNTIME_DIR/hypr" "$XDG_RUNTIME_DIR/quicks
 done
 [[ "$agent_args" == *$'\n--tmpfs\n'"$HOME/.agents/skills/openvide"$'\n--\n'*openvide-claude$'\nlaunch\n'"$HOME/agent-fixture" ]]
 mv "$HOME/.agents/skills/openvide" "$temporary/skill"
-OPENVIDE_TEST_CREATE_SET=1 bash "$openvide/scripts/openvide.sh" --open-project agent-fixture claude
+rm "$OPENVIDE_TEST_AGENT_MAPPED"
+: > "$temporary/dispatch"
+OPENVIDE_TEST_MONITORS=3 bash "$openvide/scripts/openvide.sh" --open-project agent-fixture claude
+[[ $(< "$temporary/dispatch") == *'name:agent-fixture-code silent'* && $(< "$temporary/dispatch") != *'hl.dsp.focus'* ]]
 [[ $(< "$OPENVIDE_TEST_KITTY") == *$'\n--tmpfs\n'"$XDG_RUNTIME_DIR/quickshell"$'\n--\n'* ]]
+OPENVIDE_TEST_ACTIVE=agent-fixture-code bash "$openvide/scripts/openvide.sh" --toggle-tool editor
+[[ -f "$OPENVIDE_TEST_EDITOR_MAPPED" ]]
+OPENVIDE_TEST_ACTIVE=agent-fixture-code bash "$openvide/scripts/openvide.sh" --toggle-tool editor
+[[ $(tail -n1 "$temporary/dispatch") == 'hl.dsp.focus({ window = "address:0x123" })' ]]
+rm "$OPENVIDE_TEST_AGENT_MAPPED" "$OPENVIDE_TEST_EDITOR_MAPPED"
 OPENVIDE_SET_AGENT=0 bash "$openvide/scripts/openvide.sh" --launch-agent "$HOME/agent-fixture" claude
 [[ $(< "$OPENVIDE_TEST_KITTY") != *bwrap* ]]
 
 # Exercise shell dispatch in a source checkout (installed packages use real helpers).
 if [[ ! -d "$openvide/bin" ]]; then
-  if result=$(bash "$openvide/scripts/openvide.sh" --send-task fixture - </dev/null 2>&1); then
+  if result=$(OPENVIDE_TEST_NO_CLIENTS=1 bash "$openvide/scripts/openvide.sh" --send-task fixture - </dev/null 2>&1); then
     echo 'Expected handoff without Hyprland access to be rejected' >&2
     exit 1
   fi

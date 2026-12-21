@@ -17,6 +17,7 @@ Item {
 
     readonly property int padding: Tokens.padding.large
     readonly property int rounding: Tokens.rounding.extraLarge
+    readonly property bool namingWorkspace: screenState.workspaceStep === "name"
 
     implicitWidth: listWrapper.width + padding * 2
     implicitHeight: search.height + listWrapper.height + padding + search.anchors.bottomMargin
@@ -25,7 +26,8 @@ Item {
         id: listWrapper
 
         implicitWidth: list.width
-        implicitHeight: list.height + root.padding
+        implicitHeight: root.namingWorkspace ? 0 : list.height + root.padding
+        visible: !root.namingWorkspace
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: search.top
@@ -58,12 +60,28 @@ Item {
         topPadding: Math.round((Tokens.padding.medium + Tokens.padding.large) / 2)
         bottomPadding: Math.round((Tokens.padding.medium + Tokens.padding.large) / 2)
 
-        placeholderText: qsTr("Type \"%1\" for commands").arg(GlobalConfig.launcher.actionPrefix)
+        placeholderText: root.namingWorkspace ? qsTr("Workspace name") : root.screenState.workspaceStep === "app" ? qsTr("Application for %1").arg(root.screenState.workspaceName) : qsTr("Type \"%1\" for commands").arg(GlobalConfig.launcher.actionPrefix)
 
         onAccepted: {
+            if (root.namingWorkspace) {
+                const name = text.trim().replace(/\s+/g, "-");
+                if (!/^[a-zA-Z0-9À-ÿ._-]+$/.test(name)) {
+                    Toaster.toast(qsTr("Invalid workspace name"), qsTr("Use letters, numbers, spaces, dots, hyphens or underscores."), "workspaces", Toast.Warning);
+                    return;
+                }
+                root.screenState.workspaceName = name;
+                root.screenState.workspaceStep = "app";
+                return;
+            }
+            if (list.canRunCommand) {
+                Apps.launchCommand(text.trim(), root.screenState);
+                return;
+            }
             const currentItem = list.currentList?.currentItem;
             if (currentItem) {
-                if (list.showWallpapers) {
+                if (root.screenState.workspaceStep === "app") {
+                    Apps.launchInWorkspace(currentItem.modelData, root.screenState);
+                } else if (list.showWallpapers) {
                     if (Colours.scheme === "dynamic" && currentItem.modelData.path !== Wallpapers.actualCurrent)
                         Wallpapers.previewColourLock = true;
                     Wallpapers.setWallpaper(currentItem.modelData.path);
@@ -83,7 +101,12 @@ Item {
         Keys.onUpPressed: list.currentList?.decrementCurrentIndex()
         Keys.onDownPressed: list.currentList?.incrementCurrentIndex()
 
-        Keys.onEscapePressed: root.screenState.launcher = false
+        Keys.onEscapePressed: {
+            if (root.screenState.workspaceStep === "app")
+                root.screenState.workspaceStep = "name";
+            else
+                root.screenState.launcher = false;
+        }
 
         Keys.onPressed: event => {
             if (!GlobalConfig.launcher.vimKeybinds)
@@ -112,6 +135,12 @@ Item {
             function onLauncherChanged(): void {
                 if (!root.screenState.launcher)
                     search.text = "";
+            }
+
+            function onWorkspaceStepChanged(): void {
+                search.text = root.screenState.workspaceStep === "name" ? root.screenState.workspaceName : "";
+                if (root.screenState.launcher)
+                    search.forceActiveFocus();
             }
 
             function onSessionChanged(): void {

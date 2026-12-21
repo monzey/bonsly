@@ -13,6 +13,17 @@ PersistentProperties {
     property bool utilities
     property bool sidebar
 
+    // The launcher can also create a named workspace in two steps.
+    property string workspaceStep: ""
+    property string workspaceName: ""
+
+    onLauncherChanged: {
+        if (!launcher) {
+            workspaceName = "";
+            workspaceStep = "";
+        }
+    }
+
     // Dashboard state
     property int dashboardTab
     property date dashboardDate: new Date()

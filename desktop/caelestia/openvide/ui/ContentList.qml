@@ -93,7 +93,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             StyledText {
-                text: qsTr("No projects found")
+                text: Projects.step === "workspace" ? qsTr("No workspaces found") : qsTr("No projects found")
                 color: Colours.palette.m3onSurfaceVariant
                 font: Tokens.font.body.builders.large.weight(Font.Medium).build()
             }

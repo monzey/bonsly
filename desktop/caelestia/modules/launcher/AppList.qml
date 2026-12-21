@@ -46,6 +46,8 @@ StyledListView {
     }
 
     state: {
+        if (screenState.workspaceStep)
+            return "apps";
         const text = search.text;
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {

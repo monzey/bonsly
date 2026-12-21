@@ -55,6 +55,10 @@ Singleton {
         toggleProjectTool("terminal");
     }
 
+    function openProjectEditor(): void {
+        toggleProjectTool("editor");
+    }
+
     function toggleProjectTool(tool: string): void {
         // The helper serializes shortcuts and reads fresh compositor state.
         Quickshell.execDetached(["bash", projectHelper, "--toggle-tool", tool]);

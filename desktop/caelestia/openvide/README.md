@@ -86,10 +86,12 @@ agent starts with the set; switching to an existing set keeps its windows.
 The internal helpers accept `--open-project <project> <agent>` and
 `--create-worktree <repo> <branch> <worktree-name> <agent>`.
 
-With one or two screens, the initial tiled pair shares the code workspace:
-the editor sits on the left with 65% of the width, and the agent on the
-right with 35%. Additional user windows are left alone. With three or more
-screens, the agent uses its separate workspace.
+New sets launch only the coding agent in the project's named code workspace,
+silently, on any monitor layout. `--open-project` reuses a live agent without
+changing focus; `--switch-set` (Super+Ctrl+O) switches to a set explicitly.
+Use `caelestia-ipc openvide editor` (Super+N) to open or focus Neovide when
+needed. The editor shares the code workspace and uses the existing Unified.nvim
+profile. Complete legacy multi-monitor sets keep their existing monitor layout.
 
 Bind `caelestia-ipc openvide terminal` to toggle a Kitty command terminal
 for the current project (`Super + X` in bonsly). Each set has a persistent
@@ -107,9 +109,9 @@ compositor shortcuts. Changing workspace hides the current special
 workspace, so its terminal does not cover the destination.
 
 Bind `caelestia-ipc openvide git` in Hyprland to toggle Git for the current
-development project (`Super + G` in bonsly). With one or two screens, it
-shows or hides the project's lazygit drawer. With three screens, it toggles
-between the dedicated Git workspace and the previous window. If that window
+development project (`Super + G` in bonsly). On new sets, it shows or hides
+the project's lazygit drawer on any monitor layout. On legacy multi-monitor
+sets it can toggle between the dedicated Git workspace and the previous window. If that window
 was closed, it returns to the previous project workspace instead.
 Lazygit shows the active worktree, remotes and commit graph in full-width
 panels, with most space given to the focused panel. `2`, `3` and `4` jump

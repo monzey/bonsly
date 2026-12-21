@@ -27,6 +27,11 @@
     "launcher": {
         "vimKeybinds": true
     },
+    "general": {
+        "apps": {
+            "terminal": ["kitty"]
+        }
+    },
     "paths": {
         "wallpaperDir": "~/bonsly"
     },

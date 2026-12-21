@@ -3,6 +3,8 @@ pragma Singleton
 import Quickshell
 import Caelestia
 import Caelestia.Config
+import qs.components
+import qs.services
 import qs.utils
 
 Searcher {
@@ -18,6 +20,45 @@ Searcher {
             });
         else
             entry.execute();
+    }
+
+    function launchInWorkspace(entry: DesktopEntry, screenState: ScreenState): void {
+        const command = entry.runInTerminal ? [...GlobalConfig.general.apps.terminal, `${Quickshell.shellDir}/assets/wrap_term_launch.sh`, ...entry.command] : [...entry.command];
+        const cwd = entry.workingDirectory;
+        appDb.incrementFrequency(entry.id);
+        const workspace = focusWorkspace(screenState);
+        if (command.length === 0) {
+            entry.execute();
+            return;
+        }
+        launchOnWorkspace(command, cwd, workspace);
+    }
+
+    function launchCommand(command: string, screenState: ScreenState): void {
+        if (!command.trim())
+            return;
+        const terminal = [...GlobalConfig.general.apps.terminal, `${Quickshell.shellDir}/assets/wrap_term_launch.sh`, Quickshell.env("SHELL") || "sh", "-c", command];
+        if (screenState.workspaceStep === "app") {
+            launchOnWorkspace(terminal, "", focusWorkspace(screenState));
+        } else {
+            screenState.launcher = false;
+            Quickshell.execDetached(terminal);
+        }
+    }
+
+    function focusWorkspace(screenState: ScreenState): string {
+        const workspace = `name:dynamic-${screenState.workspaceName}-workspace`;
+        screenState.launcher = false;
+        Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = ${JSON.stringify(workspace)} })` : `workspace ${workspace}`);
+        return workspace;
+    }
+
+    function launchOnWorkspace(command: list<string>, cwd: string, workspace: string): void {
+        const quote = value => "'" + value.replace(/'/g, "'\\''") + "'";
+        const shellCommand = (cwd ? `cd -- ${quote(cwd)} && ` : "") + "exec " + command.map(quote).join(" ");
+        // Scope the new process to its workspace even if the user switches away
+        // before its window maps.
+        Hypr.dispatch(Hypr.usingLua ? `hl.dsp.exec_cmd(${JSON.stringify(shellCommand)}, { workspace = ${JSON.stringify(workspace)} })` : `exec [workspace ${workspace}] ${shellCommand}`);
     }
 
     function search(search: string): list<var> {
