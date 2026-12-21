@@ -39,6 +39,17 @@ gardevoir mounts its ext4 data partitions by filesystem UUID at `/mnt/games` (Cr
 `nixos/hosts/gardevoir/default.nix`. They use systemd automount and tolerate absent drives; ext4
 ownership is stored on disk, not set through mount options.
 
+## Memory pressure
+
+gardevoir uses zram swap sized at half the physical RAM, prioritized over the existing NVMe
+swap partition and the additional 16 GiB `/var/swapfile`. The host profile declares all changes
+in `nixos/hosts/gardevoir/default.nix`.
+Systemd-oomd monitors system-wide swap exhaustion (85% memory and swap usage) and sustained
+memory pressure in the user application slice (50% for 15 seconds). Under these conditions it
+can terminate an application scope to recover memory and keep the desktop responsive.
+After activation, check `swapon --show`, `zramctl`, and `oomctl`; inspect past terminations
+with `journalctl -u systemd-oomd` and `journalctl -k -g 'Out of memory'`.
+
 ## Locking
 
 gardevoir disables automatic locking (idle and before sleep) through host-specific Caelestia
@@ -50,6 +61,9 @@ Steam and Prism Launcher are installed only by `home-manager/hosts/gardevoir.nix
 replaces the former Windows F disk; use `/mnt/games` for Steam and Prism data (launcher
 configuration stays in the Linux home); `nixos/hosts/gardevoir/default.nix` supplies 32-bit
 graphics/audio and Steam hardware rules, without enabling `programs.steam`.
+`home-manager/configs/hyprland/hosts/gardevoir.lua` inhibits idle (`idle_inhibit = "always"`) while
+Steam games (`steam_app_*`) or `eden` are open so the display does not turn off during controller
+play.
 
 ## Reduced motion portal
 

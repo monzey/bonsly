@@ -32,6 +32,13 @@ hl.window_rule({
 	name = "gardevoir-steam-game-monitor",
 	match = { class = "steam_app_[0-9]+" },
 	monitor = "DP-1",
+	idle_inhibit = "always",
+})
+
+hl.window_rule({
+	name = "gardevoir-eden-idle-inhibit",
+	match = { class = "eden" },
+	idle_inhibit = "always",
 })
 
 hl.on("window.open", function(window)
