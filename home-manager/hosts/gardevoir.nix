@@ -43,13 +43,4 @@
         }
     ))
   );
-  home.file.".config/hypr/hypridle.conf".source = lib.mkForce (
-    pkgs.writeText "hypridle-gardevoir.conf" (builtins.replaceStrings
-      [
-        "    before_sleep_cmd = caelestia-ipc lock lock\n"
-        "listener {\n    timeout = 150                                # 2.5min.\n    on-timeout = caelestia-ipc lock lock\n}\n"
-      ]
-      [ "" "" ]
-      (builtins.readFile ../configs/hyprland/hypridle.conf))
-  );
 }

@@ -17,12 +17,6 @@
         }
     ))
   );
-  home.file.".config/hypr/hypridle.conf".source = lib.mkForce (
-    pkgs.writeText "hypridle-muk.conf" (builtins.replaceStrings
-      [ "listener {\n    timeout = 1800                                # 30min\n    on-timeout = systemctl suspend                # suspend pc\n}\n" ]
-      [ "" ]
-      (builtins.readFile ../configs/hyprland/hypridle.conf))
-  );
 
   home.file.".config/gh-dash/config.yml" = {
     source = ../configs/gh-dash/config.yml;

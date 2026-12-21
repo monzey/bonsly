@@ -41,9 +41,8 @@ ownership is stored on disk, not set through mount options.
 
 ## Locking
 
-gardevoir disables automatic locking (idle and before sleep) through host-specific Caelestia and
-hypridle overrides in `home-manager/hosts/gardevoir.nix`; manual locking and other idle actions
-remain available.
+gardevoir disables automatic locking (idle and before sleep) through host-specific Caelestia
+settings in `home-manager/hosts/gardevoir.nix`; manual locking and other idle actions remain available.
 
 ## Games
 
