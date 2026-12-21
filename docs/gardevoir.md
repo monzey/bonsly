@@ -85,3 +85,59 @@ The same host exports `SDL_GAMECONTROLLERCONFIG` for the GC101's normalized Linu
 button indices 3/2, digital L2/R2 use 6/7, and guide/stick clicks use 10/11/12. This complements
 hwdb for SDL applications; it does not override application-owned mappings. Log out and back in
 after a system switch to propagate session variables.
+
+## Remote Nix builder
+
+`muk` offloads Nix builds to this host over Tailscale. The client settings live in
+`nixos/hosts/muk/default.nix` (`nix.distributedBuilds`, `nix.settings.builders-use-substitutes`,
+`nix.buildMachines`). The builder account and SSH policy live in
+`nixos/hosts/gardevoir/default.nix`.
+
+OpenSSH accepts public keys only and refuses root login. The firewall allows
+`services.openssh.ports` only on the Tailscale interface, so TCP 22 stays closed on the LAN and the
+public WAN. The system user `nix-builder` has a locked password, is outside `wheel`, and is a Nix
+`trusted-users` entry so `ssh-ng` builds are accepted. Its home is `/var/lib/nix-builder`.
+
+`muk` calls `ssh-ng://nix-builder@gardevoir` (MagicDNS) with the private key
+`/etc/nix/builder_ed25519`, system `x86_64-linux`, and features `nixos-test`, `benchmark`,
+`big-parallel`, and `kvm`. One remote job runs at a time. `builders-use-substitutes` makes
+gardevoir fetch its own substitutes. `programs.ssh.extraConfig` on `muk` waits at most 5 seconds
+for `gardevoir` and uses that private key only for the `nix-builder` login. When gardevoir is off,
+Tailscale is down, or the private key is missing, SSH fails and Nix builds on `muk`.
+
+The private key stays out of Git. Generate it on muk with an empty passphrase, because the Nix
+daemon cannot type one:
+
+```sh
+sudo ssh-keygen -t ed25519 -N "" -f /etc/nix/builder_ed25519 -C "nix-builder@muk"
+sudo chown root:root /etc/nix/builder_ed25519
+sudo chmod 600 /etc/nix/builder_ed25519
+```
+
+Keep the key readable only by root. The Nix daemon uses it for distributed builds.
+Treat access to the key as administrative access to gardevoir because Nix trusts the builder.
+
+Install the matching public key in one of these places, then activate.
+
+- In Bonsly: copy `/etc/nix/builder_ed25519.pub` to `nixos/hosts/gardevoir/builder-keys/` (one
+  OpenSSH line per `.pub` file). Commit that file. Nix loads only `*.pub`. Git ignores every other
+  name except `.gitkeep`. On gardevoir, run `update -s`.
+- Only on gardevoir: run `update -s` first so the account exists, then install the line from the
+  generated `.pub` file:
+
+```sh
+sudo install -d -m 700 -o nix-builder -g nix-builder /var/lib/nix-builder/.ssh
+printf '%s\n' 'ssh-ed25519 AAAA... nix-builder@muk' | sudo tee /var/lib/nix-builder/.ssh/authorized_keys >/dev/null
+sudo chown nix-builder:nix-builder /var/lib/nix-builder/.ssh/authorized_keys
+sudo chmod 600 /var/lib/nix-builder/.ssh/authorized_keys
+```
+
+On muk, run `update -s`. With gardevoir powered on and Tailscale up:
+
+```sh
+sudo nix store ping --store ssh-ng://nix-builder@gardevoir
+```
+
+Running the ping as root uses the same identity and known hosts file as the Nix daemon.
+The first connection records gardevoir's host key in `/root/.ssh/known_hosts`
+(`StrictHostKeyChecking accept-new`). A later host-key change is rejected.
