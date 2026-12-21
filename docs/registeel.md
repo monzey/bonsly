@@ -16,23 +16,23 @@ Le profil reprend les [relevés du ticket #2](https://github.com/monzey/arceus/i
 | Amorçage | BIOS avec GRUB sur le disque entier. |
 | Stockage | Disque unique de 200 Go, vu sous `/dev/sda` avec une racine Debian ext4 sur `/dev/sda1`. Disko écrit une table GPT avec 1 Mio de type BIOS Boot (`EF02`), puis une racine ext4 `registeel-root` sur le reste du disque. Le relevé confirme que les données du disque peuvent être effacées. |
 | Réseau | `ens3` reçoit par DHCP l’IPv4 `54.36.190.198/32` et la passerelle `54.36.188.1`. Le profil utilise les DNS annoncés par DHCP. L’IPv6 statique `2001:41d0:404:200::aaf3/128` utilise `2001:41d0:404:200::1` comme passerelle directement joignable sur le lien (`GatewayOnLink`). |
-| Administration | `admin` sur TCP 22, depuis l’IPv4 source de `gardevoir` relevée en #2 et depuis l’interface Tailscale (`tailscale0`, via [`nixos/modules/tailscale.nix`](../nixos/modules/tailscale.nix) et `bonsly.server.allowTailscaleSsh`). Le profil importe la clé publique SSH installée sur `gardevoir`. |
+| Administration | `admin` sur TCP 22, via Tailscale (`tailscale0`). L’installation Debian autorise temporairement l’IPv4 source de `gardevoir` pour inscrire le VPS au tailnet. |
 
 En #6, avant l’installation, ouvrir **Bare Metal Cloud → VPS** dans l’espace
 client OVHcloud et sélectionner l’instance de remplacement par son IPv4.
 Confirmer l’accès à la **Console KVM** ou au mode rescue depuis les actions
 de la vue d’ensemble. Vérifier les règles réseau éventuelles du fournisseur
 et prévoir TCP 22 depuis la source IPv4 confirmée pour Debian, l’installateur
-et le système final. Pour quitter le rescue, utiliser le redémarrage normal
+et le premier démarrage. Pour quitter le rescue, utiliser le redémarrage normal
 dans l’espace client avec l’option rescue décochée. Les noms de périphériques
 peuvent changer dans le rescue.
 [Mode rescue OVHcloud](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/rescue) · [IPv6 OVHcloud](https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/configure-ipv6)
 
-## Construire la révision de production
+## Construire les artefacts de première installation
 
 Depuis la racine d’une copie Git approuvée de Bonsly, utiliser un constructeur
 `x86_64-linux` avec Nix et les flakes activés. Saisir l’IPv4 source de
-`gardevoir` relevée en #2. Le profil exige une IPv4 unique via
+`gardevoir` relevée en #2. Pour cet amorçage uniquement, fournir une IPv4 unique via
 `BONSLY_REGISTEEL_ADMIN_ADDRESS` et `--impure`. Garder la valeur et les
 artefacts de production hors du Git public, du cache public et des journaux
 partagés. L’adresse figure dans les règles nftables du système construit.
@@ -150,28 +150,32 @@ sur la console (étape 4) restent manuels.
 
 ## Déployer une nouvelle révision
 
-Depuis `gardevoir`, dans un checkout Bonsly. L’IPv4 source de ce poste est
-`BONSLY_REGISTEEL_ADMIN_ADDRESS` dans `~/.config/home-manager/.env`
-(modèle : [`home-manager/.env.example`](../home-manager/.env.example)).
-Zsh charge ce fichier. `update -v` le relit si la variable n’est pas déjà
-définie. Le profil ajoute `admin` à `nix.settings.trusted-users` pour accepter
-la copie du store. Ce réglage équivaut à un accès root.
+Depuis `gardevoir` ou `muk`, dans un checkout Bonsly, vérifier d’abord
+[l’inscription à Tailscale](#tailscale), sa persistance après redémarrage
+et l’accès par clé avec `ssh -o BatchMode=yes admin@registeel 'sudo -n id -u'`.
+**Le premier essai en mode pur ferme l’accès SSH public.** Garder une session
+ouverte et l’accès à la console OVH. Le profil ajoute `admin` à
+`nix.settings.trusted-users` pour accepter la copie du store, ce qui équivaut
+à un accès root.
 
 ```sh
 update -v
 ```
 
-La commande construit `nixos#registeel` sur `gardevoir`, active cette fermeture
-avec `nixos-rebuild test`, ouvre une connexion SSH neuve vers
-`admin@54.36.190.198`, puis lance `nixos-rebuild boot` sur la même fermeture.
+La commande construit `nixos#registeel` localement en mode pur, sans adresse
+source, active cette fermeture avec `nixos-rebuild test`, ouvre une nouvelle
+connexion SSH non interactive vers `admin@registeel`, puis lance
+`nixos-rebuild boot` sur la même fermeture. Si MagicDNS est indisponible,
+utiliser `BONSLY_REGISTEEL_TARGET=admin@100.64.0.10 update -v` avec l’adresse
+Tailscale réelle. La surcharge change la destination des trois étapes et
+n’ouvre aucun port public.
 Elle ne redémarre pas le VPS. `test` laisse la génération de démarrage
 précédente en place. Si la nouvelle connexion échoue, `boot` n’est pas lancé.
 Le système en cours d’exécution est alors déjà le candidat, et un redémarrage
 par la console OVH revient à la génération précédente. Une session SSH ouverte
 avant la commande peut aussi lancer le [retour arrière](#retour-arrière).
 
-Le build lit l’input privé Meloetta en SSH. `admin` sur le VPS n’a pas cette
-clé, donc le build reste sur `gardevoir`. Consigner le SHA de Bonsly, le numéro
+Le poste de déploiement doit pouvoir lire les entrées privées du flake en SSH. Consigner le SHA de Bonsly, le numéro
 de génération et le chemin store après la commande.
 [Déploiement et retour arrière avec nixos-rebuild](https://wiki.nixos.org/wiki/Nixos-rebuild)
 
@@ -184,7 +188,7 @@ ouverture du port UDP WireGuard et `checkReversePath = "loose"`). Sur `registeel
 `tailscale0` ; OpenSSH reste authentifié par clé publique (Tailscale SSH n’est
 pas utilisé).
 
-Mise en service après déploiement sur chaque machine :
+Mise en service avant le premier `update -v` sur chaque machine :
 
 1. Connecter l’hôte au tailnet : `sudo tailscale up`.
 2. Dans la console Tailscale, désactiver l’expiration de clé (*Key Expiry*) sur
@@ -203,18 +207,15 @@ Mise en service après déploiement sur chaque machine :
    (`tailscale serve status` pour vérifier, `sudo tailscale serve reset` pour
    la retirer).
 
-L’accès SSH par `BONSLY_REGISTEEL_ADMIN_ADDRESS` reste actif tant que la
-connexion Tailscale et sa persistance après redémarrage ne sont pas validées.
-
 ## Recette
 
-- Depuis `gardevoir` en IPv4, vérifier l’empreinte attendue, la connexion
+- Depuis `gardevoir` et `muk` via Tailscale, vérifier l’empreinte attendue, la connexion
   avec la clé prévue, `id -un` égal à `admin` et `sudo -n id -u` égal à
   `0`. Sur le chemin autorisé, vérifier le refus de `root` et des tentatives
   sans clé, ainsi que les valeurs de `PermitRootLogin`,
   `PasswordAuthentication` et `KbdInteractiveAuthentication` avec
   `sudo sshd -T`.
-- Vérifier le refus de TCP 22 depuis une autre source IPv4 et depuis une
+- Vérifier le refus de TCP 22 depuis une source IPv4 publique et depuis une
   source IPv6 routable. SSH est le seul port entrant de service prévu au
   premier lot. Tester les ports sur le réseau
   retenu (par exemple `nc -vz -w 3 "$hote" "$port"`) et comparer aux écoutes
@@ -262,7 +263,7 @@ connexion Tailscale et sa persistance après redémarrage ne sont pas validées.
 ## Récupération du système et restauration des données
 
 **Système et accès.** Garder hors du VPS la révision Git validée (avec le
-`flake.lock`), l’IPv4 source d’administration, le journal des générations, les
+`flake.lock`), les informations du tailnet, le journal des générations, les
 empreintes SSH d’hôte et le moyen de rétablir l’accès fournisseur. Les clés
 privées d’administration restent sur les postes et dans leur sauvegarde
 chiffrée. Si une clé est perdue, remettre une nouvelle clé publique dans le

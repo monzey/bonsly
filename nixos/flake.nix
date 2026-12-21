@@ -48,7 +48,6 @@
       registeelTest = registeel.extendModules {
         modules = [ ({ lib, ... }: {
           bonsly.server = {
-            adminAddress = lib.mkForce "192.0.2.10";
             adminKeys = lib.mkForce [
               (import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs).snakeOilEd25519PublicKey
             ];

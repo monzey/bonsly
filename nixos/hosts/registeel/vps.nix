@@ -1,6 +1,7 @@
 { lib, modulesPath, ... }:
 
 let
+  # The initial Debian installer supplies a source address via --impure.
   adminAddress = builtins.getEnv "BONSLY_REGISTEEL_ADMIN_ADDRESS";
   octet = "([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])";
 in
@@ -33,8 +34,9 @@ in
 
   bonsly.server = {
     adminAddress = lib.mkDefault (
-      if builtins.match "(${octet}\\.){3}${octet}" adminAddress != null then adminAddress
-      else throw "Set BONSLY_REGISTEEL_ADMIN_ADDRESS to the confirmed source IPv4 and evaluate registeel with --impure."
+      if adminAddress == "" then null
+      else if builtins.match "(${octet}\\.){3}${octet}" adminAddress != null then adminAddress
+      else throw "BONSLY_REGISTEEL_ADMIN_ADDRESS must be a single IPv4 address."
     );
     adminKeys = [
       (lib.removeSuffix "\n" (builtins.readFile ../../../home-manager/configs/ssh/id_ed25519.pub))
