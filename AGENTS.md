@@ -62,7 +62,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit Git config/hooks | `home-manager/configs/git/` |
 | Edit muk gh-dash workspace shortcut | `home-manager/configs/hyprland/scripts/gh-dash-set.sh` + `home-manager/configs/hyprland/hosts/muk.lua`; checks in the gh-dash README |
 | Edit gh-dash (muk only) | `home-manager/configs/gh-dash/config.yml`, installed by `home-manager/hosts/muk.nix` |
-| Edit work/private overlays (DNS, VPN, extraHosts, work gh-dash/Claude) | Private flake `monzey/bonsly-private` (stubbed in CI via `nixos/tests/private-stub`) |
+| Edit work/private overlays & encrypted secrets (`sops-nix`) | Private flake `monzey/bonsly-private` (`.sops.yaml`, `secrets/`, stubbed in CI via `nixos/tests/private-stub`) |
 | Install registeel from Debian 13 | `home-manager/scripts/install-registeel.sh` |
 | Edit MCP servers | `home-manager/configs/mcphub/servers.json` |
 | Edit NixOS services | `nixos/configuration.nix` (systemd, networking, etc.) |
