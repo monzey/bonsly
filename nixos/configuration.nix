@@ -20,6 +20,12 @@
   
   nix.settings.experimental-features = ["nix-command" "flakes"];
   nix.settings.auto-optimise-store = true;
+  # Public cache shared by muk, gardevoir and GitHub Actions. registeel stays
+  # on its own Nix settings so the VPS store does not absorb these closures.
+  nix.settings.extra-substituters = [ "https://bonsly.cachix.org" ];
+  nix.settings.extra-trusted-public-keys = [
+    "bonsly.cachix.org-1:j8XlbW/5c8vMZgoLPHYFDFV6X2VU/ZaDF+x5xdD700w="
+  ];
   nix.gc = {
     automatic = true;
     dates = "weekly";
