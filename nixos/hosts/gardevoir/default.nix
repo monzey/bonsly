@@ -47,16 +47,6 @@
     "org.freedesktop.impl.portal.Settings" = [ "gtk" ];
   };
 
-  networking.extraHosts =
-    ''
-      127.0.0.1 api.rg-supervision.local
-      127.0.0.1 dashboard.rg-supervision.local
-      127.0.0.1 zaza.rg-supervision.local
-      127.0.0.1 assist.rg-supervision.local
-      127.0.0.1 zaza.staging.rg.gg
-    ''
-  ;
-
   fileSystems."/mnt/games" = {
     device = "/dev/disk/by-uuid/5899a5a9-1797-4c9e-9d05-510fd1304d8e";
     fsType = "ext4";

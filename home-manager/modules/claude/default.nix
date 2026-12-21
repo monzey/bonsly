@@ -20,9 +20,6 @@ in
     enable = true;
     package = null;
     mutableSettings = true;
-    settings = lib.recursiveUpdate
-      (builtins.fromJSON (builtins.readFile ../../configs/claude/settings.json))
-      (lib.optionalAttrs (config.bonsly.host == "muk")
-        (builtins.fromJSON (builtins.readFile ../../configs/claude/muk.json)));
+    settings = builtins.fromJSON (builtins.readFile ../../configs/claude/settings.json);
   };
 }

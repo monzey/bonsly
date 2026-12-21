@@ -29,6 +29,8 @@ return {
         command = vim.fn.stdpath("data") .. "/mason/packages/php-debug-adapter/php-debug-adapter",
       }
 
+      local remote_root = os.getenv("BONSLY_PHP_REMOTE_ROOT")
+
       dap.configurations.php = {
         {
           name = "Listen for Xdebug",
@@ -36,9 +38,9 @@ return {
           request = "launch",
           port = 9003,
           -- Si ton code est dans Docker, mapper le chemin container → local :
-          pathMappings = {
-            ["/opt/projects/rgsupv-dashboard"] = "${workspaceFolder}",
-          },
+          pathMappings = remote_root and remote_root ~= "" and {
+            [remote_root] = "${workspaceFolder}",
+          } or nil,
         },
       }
     end,

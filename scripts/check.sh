@@ -10,6 +10,7 @@ run_nix=false
 run_server_vm=false
 run_meloetta_vm=false
 stub_meloetta=false
+stub_private=false
 
 usage() {
   cat <<'EOF'
@@ -19,7 +20,8 @@ Options:
   --scripts         Run Python unit tests, shell syntax checks, and Openvide layout tests
   --rust            Run Openvide Rust tests (desktop/caelestia/openvide/codex)
   --nix             Evaluate the NixOS and Home Manager configurations with test data for registeel
-  --stub-meloetta   Override the private meloetta inputs (NixOS, Home Manager) with nixos/tests/meloetta-stub during --nix
+  --stub-meloetta   Override private inputs (meloetta, bonsly-private) with stubs during --nix
+  --stub-private    Override the private bonsly-private input with nixos/tests/private-stub during --nix
   --server-vm       Run the NixOS server baseline test in QEMU
   --meloetta-vm     Run the NixOS Meloetta service test in QEMU
   --all             Run --scripts, --rust, --nix, --server-vm, and --meloetta-vm
@@ -38,7 +40,11 @@ while [[ $# -gt 0 ]]; do
     --nix) run_nix=true ;;
     --server-vm) run_server_vm=true ;;
     --meloetta-vm) run_meloetta_vm=true ;;
-    --stub-meloetta) stub_meloetta=true ;;
+    --stub-meloetta)
+      stub_meloetta=true
+      stub_private=true
+      ;;
+    --stub-private) stub_private=true ;;
     --all)
       run_scripts=true
       run_rust=true
@@ -92,15 +98,20 @@ if $run_rust; then
 fi
 
 if $run_nix; then
+  private_args=()
+  if $stub_private; then
+    private_args=(--override-input bonsly-private "path:$PWD/nixos/tests/private-stub")
+  fi
+
   echo "==> NixOS flake evaluation (muk, gardevoir)"
-  nix eval --raw ./nixos#nixosConfigurations.muk.config.system.build.toplevel.drvPath
+  nix eval --raw "${private_args[@]}" ./nixos#nixosConfigurations.muk.config.system.build.toplevel.drvPath
   printf '\n'
-  nix eval --raw ./nixos#nixosConfigurations.gardevoir.config.system.build.toplevel.drvPath
+  nix eval --raw "${private_args[@]}" ./nixos#nixosConfigurations.gardevoir.config.system.build.toplevel.drvPath
   printf '\n'
 
-  stub_args=()
+  stub_args=("${private_args[@]}")
   if $stub_meloetta; then
-    stub_args=(--override-input meloetta "path:$PWD/nixos/tests/meloetta-stub")
+    stub_args+=(--override-input meloetta "path:$PWD/nixos/tests/meloetta-stub")
   fi
 
   echo "==> NixOS flake evaluation (registeel with test SSH credentials)"

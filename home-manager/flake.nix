@@ -8,6 +8,8 @@
     gh-nixpkgs.url = "github:NixOS/nixpkgs/331800de5053fcebacf6813adb5db9c9dca22a0c";
     mcp-hub.url = "github:ravitemer/mcp-hub";
     meloetta.url = "git+ssh://git@github.com/monzey/meloetta.git";
+    # Private: CI replaces it with nixos/tests/private-stub.
+    bonsly-private.url = "git+ssh://git@github.com/monzey/bonsly-private.git";
     # The shell's pinned Quickshell 0.3.0 does not build with Qt 6.12.
     shell-nixpkgs.url = "github:nixos/nixpkgs/b51242d7d43689db2f3be91bd05d5b24fbb469c4";
     shell = {
@@ -26,7 +28,7 @@
     };
   };
 
-  outputs = { nixpkgs, home-manager, nixos-unstable, mcp-hub, shell, ... }@inputs: 
+  outputs = { nixpkgs, home-manager, nixos-unstable, mcp-hub, shell, bonsly-private, ... }@inputs: 
     let
       system = "x86_64-linux";
       mkHome = host: home-manager.lib.homeManagerConfiguration {
@@ -45,6 +47,8 @@
 
         modules = [
           ./hosts/${host}.nix
+          bonsly-private.homeModules.common
+          bonsly-private.homeModules.${host}
         ];
       };
     in {

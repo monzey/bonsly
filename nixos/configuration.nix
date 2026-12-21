@@ -105,23 +105,6 @@
     ''
   );
 
-  environment.etc."NetworkManager/dnsmasq.d/rg-devbox.conf".text = ''
-    address=/dashboard.rg-supervision.local/127.0.0.1
-  '';
-
-  services.openvpn.servers.dev = {
-    config = "config /root/openvpn/mbertrand.ovpn";
-    updateResolvConf = false;
-    up = ''
-      echo "server=''${nameserver:-10.30.30.200}" > /etc/NetworkManager/dnsmasq.d/rg-devbox-vpn-default.conf
-      systemctl restart NetworkManager
-    '';
-    down = ''
-      rm -f /etc/NetworkManager/dnsmasq.d/rg-devbox-vpn-default.conf
-      systemctl restart NetworkManager
-    '';
-  };
-
   services.blueman.enable = true;
   services.dbus.enable = true;
   services.udev.packages = [ pkgs.libinput ];  

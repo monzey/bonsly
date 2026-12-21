@@ -111,15 +111,12 @@ nixpkgs `claude-code` package. Native binaries use the shared NixOS `programs.ni
 `claude update` updates the binary without rebuilding Home Manager; restart Claude sessions
 afterward.
 
-The shared Claude module reads `home-manager/configs/claude/settings.json` and adds the overrides
-in `home-manager/configs/claude/muk.json` on muk. Home Manager's `mutableSettings` merges those
-declarations into the writable `~/.claude/settings.json` on activation. Undeclared keys are
-preserved. Declared lists, including `permissions.allow` and `hooks.PreToolUse`, replace the
-corresponding local lists. Add persistent entries for those lists to Bonsly. muk pre-approves
-`*.dashboard.rg-supervision.local` for WebFetch and sandbox networking, the `npx playwright` /
-`playwright` command prefixes, and the exact command `ssh dev@localhost -p 8888`. Playwright command
-permissions cover their arguments globally; they do not restrict Playwright to that domain or to
-headless mode.
+The shared Claude module reads `home-manager/configs/claude/settings.json`; work-specific
+overrides for muk live in the private `bonsly-private` flake (`homeModules.muk`). Home Manager's
+`mutableSettings` merges those declarations into the writable `~/.claude/settings.json` on
+activation. Undeclared keys are preserved. Declared lists, including `permissions.allow` and
+`hooks.PreToolUse`, replace the corresponding local lists. Add persistent entries for those lists
+to Bonsly (or `bonsly-private` for work-specific rules).
 
 On muk and gardevoir, NixOS inlines the packaged libvirt and systemd SSH proxy rules into the generated
 `/etc/ssh/ssh_config` at build time. OpenSSH checks the ownership of included files, which can
