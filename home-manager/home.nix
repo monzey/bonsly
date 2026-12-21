@@ -65,6 +65,7 @@
 
   home.stateVersion = "24.05";
   home.packages = with pkgs; [
+    # nh 4.5 bundles rom and dix, so nvd and nix-output-monitor are unnecessary.
     nh
     clevis
     git

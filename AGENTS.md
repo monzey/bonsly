@@ -103,7 +103,9 @@ For verification without activation (or inside an isolated workspace/CI), use `.
 (`--scripts`, `--rust`, `--nix --stub-meloetta`, `--server-vm`, `--meloetta-vm`) or
 `devenv tasks run check:all`.
 
-`update -h` and `update -s` resolve their flakes from cwd or `BONSLY_FLAKE` (repo root or the
+`update -h` and `update -s` call `nh home switch` and `nh os switch`. The pinned `nh` shows
+the build and the package diff itself, so `nvd` and `nix-output-monitor` are not installed.
+Both commands resolve their flakes from cwd or `BONSLY_FLAKE` (repo root or the
 corresponding flake directory); Home Manager also falls back to `~/.config/home-manager`.
 Outputs are NixOS `muk` / `gardevoir` and Home Manager `monzey@muk` / `monzey@gardevoir`.
 Selection uses hostname unless `BONSLY_HOST` overrides it; unknown hosts fail before switching.
