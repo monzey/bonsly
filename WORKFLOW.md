@@ -25,7 +25,7 @@ workspace:
   root: /tmp/meloetta-workspaces-bonsly
 agent:
   kind: codex
-  fallback: [antigravity, grok]
+  fallback: [grok]
   max_concurrent_agents: 2
   max_turns: 1
   max_retry_backoff_ms: 300000
@@ -36,6 +36,9 @@ codex:
   turn_timeout_ms: 3600000
   stall_timeout_ms: 300000
   # model: gpt-5.4  # choix facultatif du modèle Codex
+grok:
+  permission_mode: bypassPermissions
+  sandbox: workspace
 ---
 
 Tu travailles sur le ticket **{{ issue.identifier }} — {{ issue.title }}** dans sa copie de travail isolée de Bonsly.
