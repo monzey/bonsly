@@ -110,12 +110,12 @@ daemon cannot type one:
 
 ```sh
 sudo ssh-keygen -t ed25519 -N "" -f /etc/nix/builder_ed25519 -C "nix-builder@muk"
-sudo chown root:users /etc/nix/builder_ed25519
-sudo chmod 640 /etc/nix/builder_ed25519
+sudo chown root:root /etc/nix/builder_ed25519
+sudo chmod 600 /etc/nix/builder_ed25519
 ```
 
-Mode `640` lets root (the Nix daemon) and `monzey` (primary group `users`) read the key. The file
-must not be group-writable, or OpenSSH ignores it.
+Keep the key readable only by root. The Nix daemon uses it for distributed builds.
+Treat access to the key as administrative access to gardevoir because Nix trusts the builder.
 
 Install the matching public key in one of these places, then activate.
 
@@ -135,10 +135,9 @@ sudo chmod 600 /var/lib/nix-builder/.ssh/authorized_keys
 On muk, run `update -s`. With gardevoir powered on and Tailscale up:
 
 ```sh
-nix store ping --store ssh-ng://nix-builder@gardevoir
+sudo nix store ping --store ssh-ng://nix-builder@gardevoir
 ```
 
-The first successful connection stores gardevoir's host key for that Unix account
-(`StrictHostKeyChecking accept-new`). The Nix daemon runs as root, so the first remote build stores
-a separate copy in `/root/.ssh/known_hosts`. A later host-key change is rejected. Until the ping
-succeeds, builds stay on muk.
+Running the ping as root uses the same identity and known hosts file as the Nix daemon.
+The first connection records gardevoir's host key in `/root/.ssh/known_hosts`
+(`StrictHostKeyChecking accept-new`). A later host-key change is rejected.
