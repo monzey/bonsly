@@ -77,6 +77,7 @@ in
     ];
   };
   boot.initrd.kernelModules = [ "nvidia" "nvidia_modeset" "nvidia_drm" ];
+  boot.kernelModules = [ "nvidia_uvm" ];
   boot.consoleLogLevel = 0;
   boot.kernelParams = [ "quiet" "udev.log_level=3" ];
 
