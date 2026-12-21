@@ -44,7 +44,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit Grok CLI wrapper | `home-manager/modules/grok/default.nix` |
 | Edit shared RTK agent integrations (muk + gardevoir) | `home-manager/modules/rtk/default.nix`, imported by `home-manager/home.nix` |
 | Edit Claude Code launcher / update channel | `home-manager/modules/claude/default.nix` (shared native installation for terminal and Openvide) |
-| Edit Claude Code user settings | `home-manager/configs/claude/settings.json` and `home-manager/configs/claude/muk.json`; `programs.claude-code.mutableSettings` in `home-manager/modules/claude/default.nix` |
+| Edit Claude Code user settings | `home-manager/configs/claude/settings.json` (+ `bonsly-private` for muk work overrides); `programs.claude-code.mutableSettings` in `home-manager/modules/claude/default.nix` |
 | Edit desktop MIME associations | `home-manager/home.nix` (shared Firefox defaults) + `home-manager/hosts/{muk,gardevoir}.nix` (host handlers) |
 | Edit global caveman skills | `home-manager/modules/caveman/default.nix` |
 | Edit shared Ponytail skill (muk + gardevoir) | `home-manager/modules/ponytail/default.nix` |
@@ -62,7 +62,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit Git config/hooks | `home-manager/configs/git/` |
 | Edit muk gh-dash workspace shortcut | `home-manager/configs/hyprland/scripts/gh-dash-set.sh` + `home-manager/configs/hyprland/hosts/muk.lua`; checks in the gh-dash README |
 | Edit gh-dash (muk only) | `home-manager/configs/gh-dash/config.yml`, installed by `home-manager/hosts/muk.nix` |
-| Edit update/merge scripts | `home-manager/scripts/<name>.nix` |
+| Edit work/private overlays (DNS, VPN, extraHosts, work gh-dash/Claude) | Private flake `monzey/bonsly-private` (stubbed in CI via `nixos/tests/private-stub`) |
 | Install registeel from Debian 13 | `home-manager/scripts/install-registeel.sh` |
 | Edit MCP servers | `home-manager/configs/mcphub/servers.json` |
 | Edit NixOS services | `nixos/configuration.nix` (systemd, networking, etc.) |

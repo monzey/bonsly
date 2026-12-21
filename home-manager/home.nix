@@ -18,7 +18,6 @@
     ./modules/agents
     ./scripts/update.nix
     ./scripts/install-registeel.nix
-    ./scripts/merge.nix
     ./scripts/nv.nix
     ./scripts/update-notifier.nix
     ./scripts/watch-dev-sets.nix
@@ -219,22 +218,6 @@
   };
 
   home.sessionPath = [ "$HOME/.local/bin" ];
-
-  systemd.user.services.openvpn-dev = {
-    Unit = {
-      Description = "OpenVPN connection to dev";
-      After = [ "network-online.target" ];
-    };
-
-    Service = {
-      ExecStart = "${pkgs.openvpn}/bin/openvpn --config ${config.home.homeDirectory}/.config/openvpn/conf.ovpn";
-      Restart = "always";
-    };
-
-    Install = {
-      WantedBy = [ "default.target" ];
-    };
-  };
 
   systemd.user.services.caelestia-shell = {
     Unit = {

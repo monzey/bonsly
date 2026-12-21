@@ -4,18 +4,17 @@ Configuration: `config.yml`. Paths in these notes are relative to the Bonsly roo
 
 ## Host and sections
 
-gh-dash's custom configuration is installed only on muk through `home-manager/hosts/muk.nix`; it
-includes the existing PR sections and a KB stories section filtered by `repo:rgsystemes/kb
-assignee:@me is:open`. gardevoir does not receive this configuration.
+gh-dash's custom configuration is installed only on muk through `home-manager/hosts/muk.nix`;
+work-specific sections and repository paths are overlaid by the private `bonsly-private` flake.
+gardevoir does not receive this configuration.
 
 ## PR diffs
 
 gh-dash's PR shortcut `d` fetches the selected PR refs and opens Neovide with `DiffviewOpen
-<base>...<head>`, without checking out a branch. Its Home Manager-managed config maps `monzey/*` to
-`/home/monzey/monzey/*` and `rgsystemes/*` to `/home/monzey/rg/*`; the `monzey/rgsupv-dashboard`
-fork also uses `/home/monzey/rg/rgsupv-dashboard`. Paths must be absolute because gh-dash passes
-them literally to the quoted `cd` command. Repositories must already exist locally and use GitHub
-SSH access.
+<base>...<head>`, without checking out a branch. Its public Home Manager-managed config maps
+`monzey/*` to `/home/monzey/monzey/*` (work repository mappings live in `bonsly-private`). Paths
+must be absolute because gh-dash passes them literally to the quoted `cd` command. Repositories
+must already exist locally and use GitHub SSH access.
 
 ## PRs mentioning an issue
 

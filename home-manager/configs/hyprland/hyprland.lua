@@ -21,9 +21,12 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("hyprctl setcursor Bibata 24")
 	hl.exec_cmd("watch-dev-sets")
 	hl.exec_cmd("[workspace 1 silent] firefox -P default")
-	hl.exec_cmd(
-		"[workspace 8 silent] chromium --remote-debugging-port=9222 --auto-open-devtools-for-tabs https://dashboard.rg-supervision.local"
-	)
+	local debugUrl = os.getenv("BONSLY_DEBUG_URL")
+	if debugUrl and debugUrl ~= "" then
+		hl.exec_cmd(
+			"[workspace 8 silent] chromium --remote-debugging-port=9222 --auto-open-devtools-for-tabs " .. debugUrl
+		)
+	end
 	hl.exec_cmd("[workspace 10 silent] " .. terminal .. " btop")
 end)
 

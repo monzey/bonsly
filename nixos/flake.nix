@@ -6,15 +6,21 @@
     neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
     # Private: CI replaces it with nixos/tests/meloetta-stub.
     meloetta.url = "git+ssh://git@github.com/monzey/meloetta.git?ref=refs/tags/v0.0.2";
+    # Private: CI replaces it with nixos/tests/private-stub.
+    bonsly-private.url = "git+ssh://git@github.com/monzey/bonsly-private.git";
   };
 
-  outputs = { nixpkgs, meloetta, ... }:
+  outputs = { nixpkgs, meloetta, bonsly-private, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       mkHost = host: nixpkgs.lib.nixosSystem {
         inherit system;
-        modules = [ ./hosts/${host} ];
+        modules = [
+          ./hosts/${host}
+          bonsly-private.nixosModules.common
+          bonsly-private.nixosModules.${host}
+        ];
       };
       # Disko pin from the nixos-anywhere flake lock. Import the module with Bonsly's nixpkgs.
       diskoSource = builtins.fetchTarball {

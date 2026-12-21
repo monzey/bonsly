@@ -6,7 +6,7 @@
 # DP-5 (droite)  → inchangé (opencode)
 
 browser=chromium
-url=https://dashboard.rg-supervision.local
+url="${BONSLY_DEBUG_URL:-}"
 
 move_devtools() {
   hyprctl clients -j | jq -r '.[]
@@ -34,7 +34,7 @@ hyprctl dispatch 'hl.dsp.focus({ workspace = 8 })'
 # Lancer chromium si WS8 est vide.
 wins=$(hyprctl clients -j | jq "[.[] | select(.workspace.id == 8)] | length")
 if [ "$wins" -eq 0 ]; then
-  hyprctl dispatch "hl.dsp.exec_cmd(\"[workspace 8 silent] $browser --remote-debugging-port=9222 --auto-open-devtools-for-tabs $url\")"
+  hyprctl dispatch "hl.dsp.exec_cmd(\"[workspace 8 silent] $browser --remote-debugging-port=9222 --auto-open-devtools-for-tabs${url:+ $url}\")"
   sleep 1
   move_devtools
 fi

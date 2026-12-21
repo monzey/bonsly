@@ -51,9 +51,6 @@
       alias gnb='git fetch origin && git checkout `(git branch -a) | fzf` && git checkout -b'
       alias gdel='git branch -D `(git branch) | fzf`'
 
-      alias core='neovide ~/rg/rgsupv-core'
-      alias dash='neovide ~/rg/rgsupv-dashboard'
-
       alias ssh='kitty +kitten ssh'
 
       # FZF

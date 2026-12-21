@@ -12,6 +12,21 @@
       },
       "parent": []
     },
+    "bonsly-private": {
+      "locked": {
+        "lastModified": 1797857138,
+        "narHash": "sha256-QmcYKexrEK0laxneKcbL8qhTPebE6OKHBGMEKS6lvwE=",
+        "ref": "refs/heads/main",
+        "rev": "188425f905c9ca87d87d4cabc56b946175f03fc4",
+        "revCount": 2,
+        "type": "git",
+        "url": "ssh://git@github.com/monzey/bonsly-private.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/monzey/bonsly-private.git"
+      }
+    },
     "caelestia-cli": {
       "inputs": {
         "caelestia-shell": [
@@ -220,6 +235,7 @@
     "root": {
       "inputs": {
         "agentGuidance": "agentGuidance",
+        "bonsly-private": "bonsly-private",
         "gh-nixpkgs": "gh-nixpkgs",
         "home-manager": "home-manager",
         "mcp-hub": "mcp-hub",
