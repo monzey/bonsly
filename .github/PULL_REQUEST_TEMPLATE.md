@@ -1,6 +1,6 @@
 ## Contexte et ticket lié
 
-Closes monzey/arceus#<numéro>
+Closes #<numéro>
 
 ## Changements clés
 

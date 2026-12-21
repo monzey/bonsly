@@ -2,9 +2,9 @@
 tracker:
   kind: github
   provider:
-    repository: monzey/arceus
+    repository: monzey/bonsly
     token: $MELOETTA_GITHUB_TOKEN
-  required_labels: [meloetta, "repo:bonsly"]
+  required_labels: [meloetta]
   active_states: [open]
   terminal_states: [closed]
 github_publish:
@@ -160,8 +160,7 @@ l’issue ouverte.
 {% if review_label %}
 Après la publication, appelle `github_handoff` avec `commit` au même SHA. L’outil exige la
 réussite du workflow CI `{{ review_workflow }}` pour ce SHA et cette PR. Il marque le brouillon
-prêt pour revue et retire le label `{{ review_label }}` de l’issue dans le tracker (en
-conservant le label de routage projet `repo:bonsly`). Un relecteur demande une nouvelle
+prêt pour revue et retire le label `{{ review_label }}` de l’issue dans le tracker. Un relecteur demande une nouvelle
 révision en écrivant dans cette PR puis en remettant `{{ review_label }}` sur l’issue.
 
 Si la CI est encore en cours, termine le tour en indiquant l’attente. Meloetta continue à
