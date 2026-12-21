@@ -73,6 +73,28 @@
     options = [ "nofail" "x-systemd.automount" "x-systemd.device-timeout=10s" ];
   };
 
+  # Prefer compressed swap, with additional space on the NVMe for large games.
+  zramSwap = {
+    enable = true;
+    memoryPercent = 50;
+  };
+  swapDevices = [ { device = "/var/swapfile"; size = 16 * 1024; } ];
+
+  # Reclaim a misbehaving application before sustained memory pressure freezes the desktop.
+  systemd.oomd = {
+    enable = true;
+    settings.OOM.SwapUsedLimit = "85%";
+  };
+  systemd.slices."-".sliceConfig.ManagedOOMSwap = "kill";
+  systemd.user.slices.app = {
+    overrideStrategy = "asDropin";
+    sliceConfig = {
+      ManagedOOMMemoryPressure = "kill";
+      ManagedOOMMemoryPressureLimit = "50%";
+      ManagedOOMMemoryPressureDurationSec = "15s";
+    };
+  };
+
   boot.kernel.sysctl = {
     "user.max_user_namespaces" = 10000;
     "fs.inotify.max_user_watches" = 524288; # Souvent nécessaire pour les IDE/OpenCode
