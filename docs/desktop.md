@@ -37,12 +37,16 @@ from `home-manager/configs/caelestia/` and the host-specific idle overrides. It 
 only by the writable files. Edit the repository sources for changes to declared values that should
 survive activation.
 
+Caelestia manages idle actions for both desktops through `general.idle.timeouts` in the host
+profiles. Muk locks after three minutes and turns its displays off after five minutes. Gardevoir
+turns its displays off after five minutes and suspends then hibernates after ten minutes.
+
 ## Remote access to muk
 
 `nixos/hosts/muk/default.nix` enables OpenSSH on the Tailscale interface, using public-key
 authentication for `monzey` with the public key in `home-manager/configs/ssh/`. It also disables
 systemd suspension and hibernation to keep muk reachable. `home-manager/hosts/muk.nix` removes the
-automatic sleep timers from Caelestia and hypridle while retaining screen locking and display off.
+automatic sleep timer from Caelestia while retaining screen locking and display off.
 
 After applying both profiles on muk (`update -s && update -h`), run `ssh -t muk claude` from gardevoir to start
 Claude Code on muk.

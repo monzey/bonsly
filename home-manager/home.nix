@@ -82,7 +82,6 @@
     shotcut
     libnotify
     lsof
-    hypridle
     teams-for-linux
     brightnessctl
     wl-clipboard

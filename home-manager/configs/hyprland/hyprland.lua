@@ -17,7 +17,6 @@ local menu = "caelestia-ipc drawers toggle launcher"
 
 hl.on("hyprland.start", function()
 	hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-	hl.exec_cmd("hypridle")
 	hl.exec_cmd("systemctl --user restart caelestia-shell.service")
 	hl.exec_cmd("hyprctl setcursor Bibata 24")
 	hl.exec_cmd("watch-dev-sets")
