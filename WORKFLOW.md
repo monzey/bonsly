@@ -25,7 +25,7 @@ workspace:
   root: /tmp/meloetta-workspaces-bonsly
 agent:
   kind: codex
-  fallback: [antigravity, grok]
+  fallback: [grok]
   max_concurrent_agents: 2
   max_turns: 1
   max_retry_backoff_ms: 300000
