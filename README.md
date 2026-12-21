@@ -1,48 +1,92 @@
-# Monzey's dotfiles
-![Alt text](./preview.png?raw=true "Title")
+<p align="center">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/438.png" width="96" alt="Bonsly" />
+</p>
 
-## From a fresh install of nixos
+<h1 align="center">Bonsly</h1>
 
-```bash
-  git clone https://github.com/monzey/bonsly.git && cd bonsly
-  chmod a+x setup
-  ./setup
+<p align="center">
+  Declarative multi-host <strong>NixOS</strong> &amp; <strong>Home Manager</strong> configuration — workstations, customised Caelestia desktop shell, and VPS.
+</p>
+
+![Bonsly desktop preview](./preview.png?raw=true)
+
+## Hosts
+
+| Host | Role | Stack |
+| --- | --- | --- |
+| `muk` | Development workstation (Intel) | NixOS, Home Manager, Hyprland, Caelestia |
+| `gardevoir` | Personal workstation (AMD & NVIDIA) | NixOS, Home Manager, Hyprland, Caelestia |
+| `registeel` | VPS server | NixOS server baseline, Tailscale, Meloetta |
+
+## Highlights
+
+- **Declarative & reproducible** — Full system (`nixos/`) and user (`home-manager/`) configurations managed as Nix flakes.
+- **Customised Caelestia desktop shell** — Lives in `desktop/caelestia/` as a local flake and full-history Git subtree, including **Openvide** for project sets, Git worktrees, and AI agent handoff.
+- **Automated verification** — Isolated checks via `./scripts/check.sh` and `devenv.nix` covering scripts, Rust tooling, Nix evaluation, and NixOS VM tests.
+- **Clean separation of private config** — Work-specific overrides live in a separate private flake (`bonsly-private`), stubbed in CI.
+
+## Repository layout
+
+```text
+nixos/                System flake, shared modules, host profiles (muk, gardevoir, registeel), VM tests
+home-manager/         User flake, host profiles, modules, scripts, and app configs
+desktop/caelestia/    Customised Caelestia shell (local flake + Git subtree) and Openvide
+scripts/              Verification runner (check.sh)
+docs/                 Host, desktop, server, and agent tooling documentation
 ```
 
-If you want to update your system, you just have to do 
+## Usage
+
+### Fresh NixOS install
+
 ```bash
-  update -hsr
+git clone https://github.com/monzey/bonsly.git && cd bonsly
+chmod +x setup
+./setup
 ```
 
-don't forget to add your private ssh key in `home-manager/configs/ssh/id_ed25519` and to run `update` right after
+After initial activation, place your private SSH key at `home-manager/configs/ssh/id_ed25519` and run `update`.
 
-That's it !
+### Daily updates
+
+```bash
+update -h      # Switch Home Manager
+update -s      # Switch NixOS (sudo)
+update -r      # Reload Hyprland
+update -hsr    # All three
+update -v      # Build, test, and deploy registeel from gardevoir
+```
+
+### Verification (without activating)
+
+```bash
+./scripts/check.sh --scripts --rust --nix --stub-meloetta
+```
 
 ## Caelestia desktop shell
 
-The customised shell lives in `desktop/caelestia/`, imported with its complete
-Git history using `git subtree`. Edit its QML, Openvide scripts and Nix package
-there. Home Manager uses that local flake directly; there is no separate Shell
-repository to publish or revision to pin after editing it.
+The customised shell lives in `desktop/caelestia/`, imported with its complete Git history using `git subtree`. Edit its QML, Openvide scripts, and Nix package directly there — Home Manager consumes that local flake directly, with no separate shell repository to publish.
 
 ```bash
 update -h
 ```
 
-Nix 2.26 or newer is required for the relative local flake input. New files
-must be added to Git before building. Runtime settings remain in
-`home-manager/configs/caelestia/`; Hyprland bindings remain in
-`home-manager/configs/hyprland/`.
+New files must be staged in Git before building. Runtime settings live in `home-manager/configs/caelestia/`; Hyprland bindings live in `home-manager/configs/hyprland/`.
 
-Upstream updates can be merged from the Bonsly root with a clean working tree:
+To merge upstream updates from a clean working tree at the repository root:
 
 ```bash
 git subtree pull --prefix=desktop/caelestia https://github.com/caelestia-dots/shell.git main
 ```
 
-Resolve conflicts with the local customisations, review dependency changes,
-then build Home Manager before activating. Updating upstream sources does not
-automatically update the dependencies pinned in `home-manager/flake.lock`.
-The imported upstream GitHub workflows stay inside the subtree and are not
-active Bonsly workflows. The former standalone clone is no longer used by
-Home Manager.
+Resolve any conflicts with local customisations, review dependency changes, and build Home Manager before activating. Updating upstream sources does not automatically update the dependencies pinned in `home-manager/flake.lock`.
+
+## Documentation
+
+- [Desktop & Hyprland](docs/desktop.md)
+- [gardevoir](docs/gardevoir.md)
+- [NixOS server baseline](docs/server.md)
+- [registeel VPS](docs/registeel.md)
+- [Meloetta service](docs/meloetta.md)
+- [Agent tools](docs/agent-tools.md)
+- [Initial migration](docs/migration.md)
