@@ -1,0 +1,140 @@
+name: Flake update
+
+on:
+  schedule:
+    # Monday 06:00 UTC. GitHub may delay scheduled runs.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+# contents: write and pull-requests: write let the workflow push one branch
+# and open or update its pull request. A pull request created with the
+# default GITHUB_TOKEN does not start ci.yml; see AGENTS.md.
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: flake-lock-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24 # v31.11.1
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Update public flake inputs
+        run: |
+          set -euo pipefail
+
+          # Identity ignores narHash and lastModified. Nix may refresh those
+          # for path inputs while rewriting a lock; rev, URL and path may not move.
+          protected_nodes() {
+            python3 - "$1" <<'PY'
+          import json
+          import sys
+
+          nodes = json.load(open(sys.argv[1]))["nodes"]
+          keys = [
+              "meloetta",
+              "bonsly-private",
+              "gh-nixpkgs",
+              "shell-nixpkgs",
+              "shell",
+              "agentGuidance",
+          ]
+          snapshot = {}
+          for key in keys:
+              node = nodes.get(key)
+              if not isinstance(node, dict):
+                  snapshot[key] = None
+                  continue
+              locked = node.get("locked") or {}
+              snapshot[key] = {
+                  "inputs": node.get("inputs"),
+                  "original": node.get("original"),
+                  "locked": {
+                      "type": locked.get("type"),
+                      "url": locked.get("url"),
+                      "rev": locked.get("rev"),
+                      "ref": locked.get("ref"),
+                      "owner": locked.get("owner"),
+                      "repo": locked.get("repo"),
+                      "path": locked.get("path"),
+                  },
+              }
+          print(json.dumps(snapshot, sort_keys=True, separators=(",", ":")))
+          PY
+          }
+
+          before_nixos="$(protected_nodes nixos/flake.lock)"
+          before_hm="$(protected_nodes home-manager/flake.lock)"
+
+          # Positional names are required. Omitting them would update every
+          # input, including the private git+ssh inputs.
+          nix flake update --flake ./nixos nixpkgs neovim-nightly-overlay
+          # nixpkgs follows nixos-unstable, so it moves with that input.
+          nix flake update --flake ./home-manager nixos-unstable home-manager mcp-hub
+
+          after_nixos="$(protected_nodes nixos/flake.lock)"
+          after_hm="$(protected_nodes home-manager/flake.lock)"
+          if [[ "$before_nixos" != "$after_nixos" || "$before_hm" != "$after_hm" ]]; then
+            echo "Refusing to open a pull request: a private or pinned input changed." >&2
+            echo "nixos before: $before_nixos" >&2
+            echo "nixos after:  $after_nixos" >&2
+            echo "home-manager before: $before_hm" >&2
+            echo "home-manager after:  $after_hm" >&2
+            exit 1
+          fi
+
+          status="$(git status --porcelain --untracked-files=all)"
+          unexpected="$(printf '%s\n' "$status" | awk 'NF {print $NF}' | grep -v -E '^(nixos/flake.lock|home-manager/flake.lock)$' || true)"
+          if [[ -n "$unexpected" ]]; then
+            echo "Refusing to open a pull request: unexpected files changed." >&2
+            printf '%s\n' "$unexpected" >&2
+            exit 1
+          fi
+
+      - name: Create or update pull request
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN || github.token }}
+          branch: chore/flake-lock-update
+          delete-branch: true
+          base: master
+          add-paths: |
+            nixos/flake.lock
+            home-manager/flake.lock
+          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          committer: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          commit-message: |
+            chore: update public flake inputs
+
+            Update nixos nixpkgs and neovim-nightly-overlay, and home-manager
+            nixos-unstable, home-manager and mcp-hub. Leave private inputs and
+            intentional pins unchanged.
+          title: "chore: update public flake inputs"
+          body: |
+            Mise à jour automatique des entrées publiques des `flake.lock`.
+
+            Entrées mises à jour :
+            - `nixos` : `nixpkgs`, `neovim-nightly-overlay`
+            - `home-manager` : `nixos-unstable` (`nixpkgs` la suit), `home-manager`, `mcp-hub`
+
+            Entrées laissées inchangées :
+            - entrées privées `meloetta` (`git+ssh://git@github.com/monzey/meloetta.git`) et `bonsly-private`
+            - pins explicites `gh-nixpkgs` et `shell-nixpkgs`
+            - entrées locales `shell` et `agentGuidance`
+
+            Le workflow échoue avant d’ouvrir la PR si une de ces entrées change de révision, d’URL ou de chemin.
+
+            Si cette PR a été ouverte avec le `GITHUB_TOKEN` par défaut, GitHub ne lance pas `ci.yml`. Le réglage du dépôt « Allow GitHub Actions to create and approve pull requests » doit aussi être activé pour que ce jeton puisse ouvrir la PR. Définir le secret de dépôt `FLAKE_UPDATE_TOKEN` (jeton fin ou application GitHub avec `contents: write` et `pull-requests: write`) pour que les prochaines exécutions ouvrent la PR et déclenchent la CI. Sinon, fermer puis rouvrir cette PR une fois.
+
+            Après fusion, activer manuellement avec `update -h` et `update -s`. Ce workflow n’active rien.
