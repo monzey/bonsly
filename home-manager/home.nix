@@ -65,6 +65,8 @@
 
   home.stateVersion = "24.05";
   home.packages = with pkgs; [
+    # nh 4.5 bundles rom and dix, so nvd and nix-output-monitor are unnecessary.
+    nh
     clevis
     git
     gcc
@@ -128,6 +130,9 @@
     rofi
     uv
     bubblewrap
+    sops
+    age
+    ssh-to-age
 
     unstablePkgs.google-chrome
     unstablePkgs.firefox-devedition

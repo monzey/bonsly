@@ -1,4 +1,4 @@
-{ pkgs, nodes, ... }:
+{ lib, pkgs, nodes, ... }:
 
 let
   # Public test fixtures distributed with the pinned nixpkgs.
@@ -33,6 +33,8 @@ in
 
     # Give the trial a distinct system closure without changing access policy.
     specialisation.trial.configuration.environment.etc."bonsly-trial".text = "trial\n";
+
+    specialisation.tailnet.configuration.bonsly.server.adminAddresses = lib.mkForce [ ];
 
     # A listening port makes the negative firewall check independent of the service.
     systemd.services.application-probe = {
@@ -131,5 +133,13 @@ in
         gardevoir.wait_until_succeeds(f"{gardevoir_ssh} admin@registeel 'test ! -e /etc/bonsly-trial && sudo -n true'")
         assert server.succeed("cat /proc/sys/kernel/random/boot_id") != boot_id
         assert server.succeed("readlink -f /run/current-system").strip() == booted
+
+    with subtest("Tailscale-only deployment closes direct SSH from both clients"):
+        server.succeed(f"{booted}/specialisation/tailnet/bin/switch-to-configuration test")
+        server.wait_for_unit("sshd.service")
+        ruleset = server.succeed("nft list ruleset")
+        assert 'iifname "tailscale0" tcp dport' in ruleset, ruleset
+        for client, source in ((gardevoir, "${gardevoirIPv4}"), (muk, "${mukIPv4}")):
+            client.fail(f"nc -4 -z -w 3 -s {source} registeel ${toString sshPort}")
   '';
 }

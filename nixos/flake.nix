@@ -8,9 +8,13 @@
     meloetta.url = "git+ssh://git@github.com/monzey/meloetta.git?ref=refs/tags/v0.0.2";
     # Private: CI replaces it with nixos/tests/private-stub.
     bonsly-private.url = "git+ssh://git@github.com/monzey/bonsly-private.git";
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { nixpkgs, meloetta, bonsly-private, ... }:
+  outputs = { nixpkgs, meloetta, bonsly-private, sops-nix, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -18,6 +22,7 @@
         inherit system;
         modules = [
           ./hosts/${host}
+          sops-nix.nixosModules.sops
           bonsly-private.nixosModules.common
           bonsly-private.nixosModules.${host}
         ];
@@ -33,6 +38,8 @@
           ./hosts/registeel/meloetta.nix
           ./hosts/registeel/vps.nix
           (diskoSource + "/module.nix")
+          sops-nix.nixosModules.sops
+          bonsly-private.nixosModules.registeel
           ({ pkgs, ... }: {
             services.meloetta.package = meloetta.packages.${pkgs.stdenv.hostPlatform.system}.default;
           })
@@ -41,7 +48,6 @@
       registeelTest = registeel.extendModules {
         modules = [ ({ lib, ... }: {
           bonsly.server = {
-            adminAddress = lib.mkForce "192.0.2.10";
             adminKeys = lib.mkForce [
               (import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs).snakeOilEd25519PublicKey
             ];

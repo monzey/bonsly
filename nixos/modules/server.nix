@@ -15,7 +15,7 @@ in
     };
 
     adminAddresses = lib.mkOption {
-      type = lib.types.nonEmptyListOf addressType;
+      type = lib.types.listOf addressType;
       default = lib.optional (cfg.adminAddress != null) cfg.adminAddress;
       defaultText = lib.literalExpression "lib.optional (config.bonsly.server.adminAddress != null) config.bonsly.server.adminAddress";
       example = [ "192.0.2.10" "2001:db8::10" ];
@@ -31,6 +31,11 @@ in
   };
 
   config = {
+    assertions = [ {
+      assertion = cfg.adminAddresses != [ ] || cfg.allowTailscaleSsh;
+      message = "Set bonsly.server.adminAddresses or enable bonsly.server.allowTailscaleSsh.";
+    } ];
+
     services.openssh = {
       enable = true;
       openFirewall = false;
