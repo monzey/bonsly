@@ -4,6 +4,10 @@
   imports = [ ../../configuration.nix ./hardware-configuration.nix ];
 
   networking.hostName = "muk";
+  bonsly.comin = {
+    enable = true;
+    operation = "boot";
+  };
   services.openssh = {
     enable = true;
     openFirewall = false;

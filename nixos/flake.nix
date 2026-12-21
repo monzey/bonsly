@@ -5,16 +5,20 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
     # Private: CI replaces it with nixos/tests/meloetta-stub.
-    meloetta.url = "git+ssh://git@github.com/monzey/meloetta.git?ref=refs/tags/v0.0.2";
+    meloetta.url = "github:monzey/meloetta/v0.0.2";
     # Private: CI replaces it with nixos/tests/private-stub.
-    bonsly-private.url = "git+ssh://git@github.com/monzey/bonsly-private.git";
+    bonsly-private.url = "github:monzey/bonsly-private";
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    comin = {
+      url = "github:nlewo/comin";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { nixpkgs, meloetta, bonsly-private, sops-nix, ... }:
+  outputs = { nixpkgs, meloetta, bonsly-private, sops-nix, comin, ... }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -23,6 +27,8 @@
         modules = [
           ./hosts/${host}
           sops-nix.nixosModules.sops
+          comin.nixosModules.comin
+          ./modules/comin.nix
           bonsly-private.nixosModules.common
           bonsly-private.nixosModules.${host}
         ];
@@ -39,6 +45,8 @@
           ./hosts/registeel/vps.nix
           (diskoSource + "/module.nix")
           sops-nix.nixosModules.sops
+          comin.nixosModules.comin
+          ./modules/comin.nix
           bonsly-private.nixosModules.registeel
           ({ pkgs, ... }: {
             services.meloetta.package = meloetta.packages.${pkgs.stdenv.hostPlatform.system}.default;
@@ -64,6 +72,7 @@
         server = ./modules/server.nix;
         meloetta = ./modules/meloetta.nix;
         tailscale = ./modules/tailscale.nix;
+        comin = ./modules/comin.nix;
       };
       checks.${system} = {
         server = pkgs.testers.runNixOSTest ./tests/server.nix;

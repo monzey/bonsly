@@ -21,6 +21,10 @@ in
   ];
 
   networking.hostName = "gardevoir";
+  bonsly.comin = {
+    enable = true;
+    operation = "boot";
+  };
 
   # SSH for muk's remote builder. The daemon listens on every interface;
   # the firewall accepts TCP 22 only on Tailscale. See docs/gardevoir.md.
