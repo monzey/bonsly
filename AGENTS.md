@@ -51,6 +51,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit local shared agent skills | `home-manager/configs/skills/` + `home-manager/modules/local-skills/default.nix` |
 | Edit Antigravity CLI config | `home-manager/configs/antigravity/` + `home-manager/modules/antigravity/default.nix` |
 | Edit Caelestia shell behaviour | `desktop/caelestia/` (see its `README.md`) |
+| Edit dynamic workspace creation or application launch | `desktop/caelestia/modules/launcher/` and `modules/Shortcuts.qml` in the shell; see `docs/desktop.md` |
 | Edit Openvide sets, worktrees, picker or agent handoff | `desktop/caelestia/openvide/AGENTS.md` |
 | Update shared Lazygit (terminal + Openvide) | `desktop/caelestia/nix/lazygit.nix` (version/source) + `desktop/caelestia/openvide/nix/patches/lazygit-context.patch` |
 | Edit Caelestia Shell config | `home-manager/configs/caelestia/shell.json` + `shell-tokens.json` |

@@ -44,9 +44,9 @@ Listings return JSON entries with `kind`, `value` and `label`. Use returned valu
 
 ## Open or reuse the set
 
-When using a set, resolve the project from the request, selected checkout and listings. On continuation, check the task's set if it uses one. If the selected checkout has no open set, call `--open-project` with its path and the selected agent. If its set is already open, reuse or focus it without creating another set or relaunching its agent. `--open-project` reuses and focuses an existing project set; it does not replace its agent. Inspect the registry under `${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/openvide` and Hyprland clients when needed to disambiguate sets with the same basename. Do not reuse a set merely because its name matches a different repository.
+When using a set, resolve the project from the request, selected checkout and listings. On continuation, check the task's set if it uses one. If the selected checkout has no open set, call `--open-project` with its path and the selected agent. It launches the agent in a named workspace without switching focus, or reuses its live agent. Use `--switch-set` when the user explicitly wants to focus the set. Inspect the registry under `${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/openvide` and Hyprland clients when needed to disambiguate sets with the same basename. Do not reuse a set merely because its name matches a different repository.
 
-Let Openvide handle monitor placement, workspace naming, editor and agent launch. Do not recreate its layout with independent window commands. Quote paths and arguments; never treat the user's task text as shell code.
+Let Openvide handle monitor placement, workspace naming and agent launch. The editor, Git and terminal are opened on demand through their shortcuts. Do not recreate its layout with independent window commands. Quote paths and arguments; never treat the user's task text as shell code.
 
 For a new worktree, inspect the actual `--create-worktree` implementation first. The current signature is `--create-worktree "$repo_relative_to_home" "$branch" "$worktree_name" "$agent"`. Prefer the main checkout as its repository argument so placement remains predictable. It creates a sibling `<repo>.worktrees/<worktree_name>` directory (or reuses the parent container when called from an immediate child of a `.worktrees` directory).
 
@@ -54,7 +54,7 @@ An existing local branch is checked out as is; an existing `origin` branch gets 
 
 ## Hand off the task and verify
 
-When the user asks to give a task to the agent in a set, open or focus the target and prepare a concise prompt with the objective, relevant context, explicit requirements and validation steps. By default, return the prompt in a copyable code block and identify the target set and agent so the user can paste it after any startup confirmations. The originating assistant stops after preparing or transferring the task, even if opening the set or sending the prompt failed. On a confirmed failure, report what blocked the handoff and include the draft. If delivery is uncertain, report that it may already be queued and avoid a duplicate submission.
+When the user asks to give a task to the agent in a set, open or reuse the target in the background and prepare a concise prompt with the objective, relevant context, explicit requirements and validation steps. By default, return the prompt in a copyable code block and identify the target set and agent so the user can switch to it and paste the prompt after any startup confirmations. The originating assistant stops after preparing or transferring the task, even if opening the set or sending the prompt failed. On a confirmed failure, report what blocked the handoff and include the draft. If delivery is uncertain, report that it may already be queued and avoid a duplicate submission.
 
 If the user explicitly asks for automatic delivery, write the prompt to a temporary UTF-8 file and call `--send-task` with the selected checkout relative to HOME and the file path (or `-` to read stdin), then remove the temporary file. Task text is data, never shell code.
 
