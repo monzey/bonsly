@@ -33,9 +33,19 @@ workspace on DP-1 and follows the game. The host rules live in
 
 `~/.config/caelestia/shell.json` and `shell-tokens.json` are writable so Caelestia can save
 its settings. At each Home Manager activation, `mkImpureConfigMerger` reapplies the JSON values
-from `home-manager/configs/caelestia/` and the gardevoir idle override. It preserves keys supplied
+from `home-manager/configs/caelestia/` and the host-specific idle overrides. It preserves keys supplied
 only by the writable files. Edit the repository sources for changes to declared values that should
 survive activation.
+
+## Remote access to muk
+
+`nixos/hosts/muk/default.nix` enables OpenSSH on the Tailscale interface, using public-key
+authentication for `monzey` with the public key in `home-manager/configs/ssh/`. It also disables
+systemd suspension and hibernation to keep muk reachable. `home-manager/hosts/muk.nix` removes the
+automatic sleep timers from Caelestia and hypridle while retaining screen locking and display off.
+
+After applying both profiles on muk (`update -s && update -h`), run `ssh -t muk claude` from gardevoir to start
+Claude Code on muk.
 
 ## Openvide shortcuts
 
