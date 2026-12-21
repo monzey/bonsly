@@ -63,7 +63,8 @@ in
 
     def ssh_command(family, source):
         return (
-            f"ssh -{family} -b {source} -p ${toString sshPort} "
+            # Keep SSH from reading the test driver shell's next command.
+            f"ssh -n -{family} -b {source} -p ${toString sshPort} "
             "-F /dev/null -o BatchMode=yes -o ConnectTimeout=5 "
             "-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
             "-o IdentitiesOnly=yes -i /tmp/admin-key"
