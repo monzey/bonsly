@@ -26,6 +26,10 @@ home-manager/configs/lazygit/state.yml
 
 /* ssh */
 home-manager/configs/ssh/id_ed25519
+# Public keys only. A private key dropped next to them must stay untracked.
+nixos/hosts/gardevoir/builder-keys/*
+!nixos/hosts/gardevoir/builder-keys/*.pub
+!nixos/hosts/gardevoir/builder-keys/.gitkeep
 
 /* openvpn */
 home-manager/configs/openvpn/conf.ovpn
