@@ -24,7 +24,6 @@ EOF
 #!/bin/sh
 printf '%s\n' "\$*" >> '$log'
 if [ "\$1" = build ]; then
-  printf 'addr=%s\n' "\${BONSLY_REGISTEEL_ADMIN_ADDRESS-}" >> '$log'
   mkdir -p result/bin
   printf 'x\n' > result/nixos-version
 fi
@@ -34,53 +33,68 @@ EOF
 printf '%s\n' "ssh \$*" >> '$log'
 exit $2
 EOF
-  chmod +x "$bin/hostname" "$bin/nixos-rebuild" "$bin/ssh"
+  cat > "$bin/nh" <<EOF
+#!/bin/sh
+printf '%s\n' "nh \$*" >> '$log'
+EOF
+  chmod +x "$bin/"*
+  # Simulate the NixOS marker on CI runners too.
+  sed "s|/etc/NIXOS|$home/NIXOS|" "$script" > "$home/update.sh"
+  touch "$home/NIXOS"
 }
 
 run_update() {
-  set +e
+  rc=0
   PATH="$bin:$PATH" HOME="$home" BONSLY_FLAKE="$home/repo" \
-    env -u BONSLY_REGISTEEL_ADMIN_ADDRESS \
-    sh "$script" -v >"$home/out" 2>"$home/err"
-  rc=$?
-  set -e
+    sh "$home/update.sh" "$@" >"$home/out" 2>"$home/err" || rc=$?
 }
 
+unset BONSLY_HOST BONSLY_REGISTEEL_TARGET hm_user
+prepare unknown 0
+BONSLY_HOST=muk run_update -v
+[ "$rc" -ne 0 ] && [ ! -s "$log" ] || fail "unknown deployment host"
+run_update -hs
+[ "$rc" -ne 0 ] && [ ! -s "$log" ] || fail "unknown local host"
+rm -rf "$home"
+
+prepare gardevoir 0
+mkdir "$home/repo/home-manager"
+touch "$home/repo/home-manager/flake.nix"
+BONSLY_HOST=muk run_update -hs
+[ "$rc" -eq 0 ] || fail "local switch"
+diff -u - "$log" <<EOF || fail "nh switches"
+nh home switch $home/repo/home-manager -c monzey@muk
+nh os switch $home/repo/nixos -H muk
+EOF
+rm -rf "$home"
+
+check_deploy() {
+  local target=$1 candidate
+  [ "$rc" -eq 0 ] || fail "deployment failed"
+  candidate=$(awk 'NR==2 {print $3}' "$log")
+  [ -n "$candidate" ] || fail "missing candidate"
+  diff -u - "$log" <<EOF || fail "deployment sequence"
+build --no-update-lock-file --flake $home/repo/nixos#registeel
+test --store-path $candidate --target-host $target --sudo --no-reexec
+ssh -o ControlMaster=no -o ControlPath=none -o BatchMode=yes $target id -un && sudo -n id -u && readlink -f /run/current-system
+boot --store-path $candidate --target-host $target --sudo --no-reexec
+EOF
+}
+
+for host in muk gardevoir; do
+  prepare "$host" 0
+  run_update -v
+  check_deploy admin@registeel
+  rm -rf "$home"
+done
+
 prepare muk 0
-run_update
-[ "$rc" -ne 0 ] || fail "muk should refuse"
-[ ! -s "$log" ] || fail "muk should not deploy"
-rm -rf "$home"
-
-prepare gardevoir 0
-run_update
-[ "$rc" -ne 0 ] || fail "missing address should refuse"
-[ ! -s "$log" ] || fail "missing address should not deploy"
-grep -q "BONSLY_REGISTEEL_ADMIN_ADDRESS manquante" "$home/err" || fail "missing address message"
-rm -rf "$home"
-
-prepare gardevoir 0
-printf 'BONSLY_REGISTEEL_ADMIN_ADDRESS=203.0.113.10\n' > "$home/.config/home-manager/.env"
-run_update
-[ "$rc" -eq 0 ] || fail "deploy should succeed"
-grep -q "addr=203.0.113.10" "$log" || fail "address not exported"
-grep -q -- "--flake $home/repo/nixos#registeel" "$log" || fail "flake"
-grep -q -- "--impure" "$log" || fail "impure"
-grep -q -- "--no-update-lock-file" "$log" || fail "lock file"
-grep -q "^build " "$log" || fail "build"
-grep -q "^test --store-path .*--no-reexec" "$log" || fail "test"
-grep -q "^boot --store-path .*--no-reexec" "$log" || fail "boot"
-grep -q "ssh -4 .*admin@54.36.190.198" "$log" || fail "fresh ssh"
-test_path=$(sed -n 's/^test --store-path \([^ ]*\).*/\1/p' "$log")
-boot_path=$(sed -n 's/^boot --store-path \([^ ]*\).*/\1/p' "$log")
-[ -n "$test_path" ] && [ "$test_path" = "$boot_path" ] || fail "test and boot paths differ"
-awk 'NR==1 && $1!="build" { exit 1 } NR==2 && $1!="addr=203.0.113.10" { exit 1 } NR==3 && $1!="test" { exit 1 } NR==4 && $1!="ssh" { exit 1 } NR==5 && $1!="boot" { exit 1 }' "$log" \
-  || fail "command order"
+BONSLY_REGISTEEL_TARGET=admin@100.64.0.10 run_update -v
+check_deploy admin@100.64.0.10
 rm -rf "$home"
 
 prepare gardevoir 1
-printf 'BONSLY_REGISTEEL_ADMIN_ADDRESS=203.0.113.10\n' > "$home/.config/home-manager/.env"
-run_update
+run_update -v
 [ "$rc" -ne 0 ] || fail "failed ssh should stop"
 grep -q "^test --store-path .*--no-reexec" "$log" || fail "test should run before ssh"
 grep -q "^boot " "$log" && fail "boot should not run after a failed ssh"
