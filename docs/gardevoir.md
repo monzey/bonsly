@@ -60,7 +60,8 @@ settings in `home-manager/hosts/gardevoir.nix`; manual locking and other idle ac
 Steam and Prism Launcher are installed only by `home-manager/hosts/gardevoir.nix`; the games disk
 replaces the former Windows F disk; use `/mnt/games` for Steam and Prism data (launcher
 configuration stays in the Linux home); `nixos/hosts/gardevoir/default.nix` supplies 32-bit
-graphics/audio and Steam hardware rules, without enabling `programs.steam`.
+graphics/audio, Steam hardware rules, and loads `nvidia_uvm` (needed by Vulkan `VK_NVX_binary_import`
+/ NVIDIA DLSS), without enabling `programs.steam`.
 `home-manager/configs/hyprland/hosts/gardevoir.lua` inhibits idle (`idle_inhibit = "always"`) while
 Steam games (`steam_app_*`) or `eden` are open so the display does not turn off during controller
 play.
