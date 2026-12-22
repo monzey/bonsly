@@ -1,20 +1,23 @@
 ---
 tracker:
-  kind: github
+  kind: github_project
   provider:
+    owner: monzey
+    project_number: 1
     repository: monzey/bonsly
     token: $MELOETTA_GITHUB_TOKEN
-  required_labels: [meloetta]
-  active_states: [open]
-  terminal_states: [closed]
+    status_field: Status
+  active_states: [Todo, In Progress]
+  terminal_states: [Done]
+  required_labels: []
 github_publish:
   repository: monzey/bonsly
   base: master
   review:
-    label: meloetta
+    status: In Review
     workflow: ci.yml
   blocked:
-    label: meloetta-blocked
+    status: Blocked
     comment: true
 polling:
   interval_ms: 30000
