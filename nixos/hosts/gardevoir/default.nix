@@ -113,7 +113,7 @@ in
   # Prefer compressed swap, with additional space on the NVMe for large games.
   zramSwap = {
     enable = true;
-    memoryPercent = 50;
+    memoryPercent = 100;
   };
   swapDevices = [ { device = "/var/swapfile"; size = 16 * 1024; } ];
 

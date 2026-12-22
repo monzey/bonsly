@@ -41,7 +41,7 @@ ownership is stored on disk, not set through mount options.
 
 ## Memory pressure
 
-gardevoir uses zram swap sized at half the physical RAM, prioritized over the existing NVMe
+gardevoir uses zram swap sized at 100% of the physical RAM, prioritized over the existing NVMe
 swap partition and the additional 16 GiB `/var/swapfile`. The host profile declares all changes
 in `nixos/hosts/gardevoir/default.nix`.
 Systemd-oomd monitors system-wide swap exhaustion (85% memory and swap usage) and sustained
