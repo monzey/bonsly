@@ -145,16 +145,16 @@ Identify the actual machine before selecting a host output; see the migration no
 - Spec Kit uses `.agents/skills/speckit-*/` and `specs/`. Commit shared tooling, manifests,
   configuration and feature artifacts; respect `.specify/.gitignore` for local state.
 - Root `flake.nix` unifies NixOS (`nixosConfigurations.{muk,gardevoir,registeel}`, with Home Manager integrated as a NixOS module on `muk` and `gardevoir` so `comin` deploys both) and standalone Home Manager (`homeConfigurations.monzey@{muk,gardevoir}` for fast `update -h` iterations without `sudo`).
-- Home Manager's `shell` input is `path:../desktop/caelestia` (Nix >= 2.26). Build shell edits with
+- The `shell` input is `path:./desktop/caelestia` (Nix >= 2.26). Build shell edits with
   `update -h`; no separate Shell push or lock revision bump is needed. Add new files to Git before building.
 - Caelestia is a full-history subtree. From a clean Bonsly root, merge upstream with
   `git subtree pull --prefix=desktop/caelestia https://github.com/caelestia-dots/shell.git main`;
   review conflicts/dependencies and build Home Manager afterward. Keep the license and subtree history.
-- Shell dependencies are pinned in `home-manager/flake.lock`; the subtree lock is for standalone
+- Shell dependencies are pinned in `flake.lock`; the subtree lock is for standalone
   development. Update lockfiles with Nix commands, not by hand; avoid unrelated input updates.
 - `.github/workflows/flake-update.yml` runs every Monday at 06:00 UTC and on `workflow_dispatch`.
-  It updates only `nixpkgs` and `neovim-nightly-overlay` in `nixos/`, and `nixos-unstable`,
-  `home-manager` and `mcp-hub` in `home-manager/` (`nixpkgs` there follows `nixos-unstable`).
+  It updates only `nixpkgs`, `nixos-unstable`, `neovim-nightly-overlay`, `home-manager`, `mcp-hub`,
+  `sops-nix` and `comin` in the root `flake.lock`.
   It leaves `meloetta`, `bonsly-private`, the pins `gh-nixpkgs` and `shell-nixpkgs`, and the path
   inputs `shell` and `agentGuidance` unchanged, and it fails before opening a pull request if one
   of those nodes changes revision, URL or path. The pull request targets `master` on branch
@@ -162,8 +162,9 @@ Identify the actual machine before selecting a host output; see the migration no
   App token with contents and pull requests write) lets that pull request start `ci.yml`. With the
   default `GITHUB_TOKEN`, the repository setting “Allow GitHub Actions to create and approve pull
   requests” must be enabled, and GitHub still does not run workflows for the generated pull request;
-  close and reopen it once to start `ci.yml`. Merging the lock update still needs `update -h` and
-  `update -s` on the host.
+  close and reopen it once to start `ci.yml`. Once merged, `comin` deploys automatically (`switch` on
+  `registeel`, `boot` on `gardevoir` and `muk`); `update -h` / `update -s` remain available for
+  immediate local activation.
 - Edit tracked configuration in `configs/`. Home Manager links most files and merges the Caelestia
   JSON settings into writable files as described in [Desktop](docs/desktop.md#caelestia-configuration).
 - Scripts use `pkgs.writeShellScriptBin` in `home-manager/scripts/`, exported through `home.nix`.
