@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
     # Private: CI replaces it with nixos/tests/meloetta-stub.
-    meloetta.url = "github:monzey/meloetta/v0.0.2";
+    meloetta.url = "github:monzey/meloetta/v0.0.3";
     # Private: CI replaces it with nixos/tests/private-stub.
     bonsly-private.url = "github:monzey/bonsly-private";
     sops-nix = {
