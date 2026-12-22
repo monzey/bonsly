@@ -58,8 +58,6 @@
     };
   };
 
-  nixpkgs.config.allowUnfree = true;
-
   home.username = "monzey";
   home.homeDirectory = "/home/monzey";
 

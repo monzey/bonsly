@@ -32,7 +32,7 @@ jobs:
           # Empty on pull requests without the secret: the action stays read-only.
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
       - run: ./scripts/check.sh --nix --stub-meloetta
-      - run: nix build --no-link --override-input meloetta path:$PWD/nixos/tests/meloetta-stub --override-input bonsly-private path:$PWD/nixos/tests/private-stub ./nixos#checks.x86_64-linux.registeel ./nixos#checks.x86_64-linux.registeel-disko
+      - run: nix build --no-link --override-input meloetta path:$PWD/nixos/tests/meloetta-stub --override-input bonsly-private path:$PWD/nixos/tests/private-stub .#checks.x86_64-linux.registeel .#checks.x86_64-linux.registeel-disko
 
   nixos-server:
     runs-on: ubuntu-24.04

@@ -14,8 +14,8 @@ prepare() {
   home=$(mktemp -d)
   log=$home/log
   bin=$home/bin
-  mkdir -p "$bin" "$home/.config/home-manager" "$home/repo/nixos"
-  : > "$home/repo/nixos/flake.nix"
+  mkdir -p "$bin" "$home/.config/home-manager" "$home/repo"
+  : > "$home/repo/flake.nix"
   cat > "$bin/hostname" <<EOF
 #!/bin/sh
 printf '%s\n' '$1'
@@ -58,13 +58,11 @@ run_update -hs
 rm -rf "$home"
 
 prepare gardevoir 0
-mkdir "$home/repo/home-manager"
-touch "$home/repo/home-manager/flake.nix"
 BONSLY_HOST=muk run_update -hs
 [ "$rc" -eq 0 ] || fail "local switch"
 diff -u - "$log" <<EOF || fail "nh switches"
-nh home switch $home/repo/home-manager -c monzey@muk
-nh os switch $home/repo/nixos -H muk
+nh home switch $home/repo -c monzey@muk
+nh os switch $home/repo -H muk
 EOF
 rm -rf "$home"
 
@@ -74,7 +72,7 @@ check_deploy() {
   candidate=$(awk 'NR==2 {print $3}' "$log")
   [ -n "$candidate" ] || fail "missing candidate"
   diff -u - "$log" <<EOF || fail "deployment sequence"
-build --no-update-lock-file --flake $home/repo/nixos#registeel
+build --no-update-lock-file --flake $home/repo#registeel
 test --store-path $candidate --target-host $target --sudo --no-reexec
 ssh -o ControlMaster=no -o ControlPath=none -o BatchMode=yes $target id -un && sudo -n id -u && readlink -f /run/current-system
 boot --store-path $candidate --target-host $target --sudo --no-reexec

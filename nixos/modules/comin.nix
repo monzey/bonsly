@@ -23,7 +23,7 @@ in
   config = lib.mkIf cfg.enable {
     services.comin = {
       enable = true;
-      repositorySubdir = "nixos";
+      repositorySubdir = ".";
       remotes = [
         {
           name = "origin";

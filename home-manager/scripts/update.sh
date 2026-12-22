@@ -15,40 +15,28 @@ usage() {
 }
 
 resolve_flake() {
-  flake_name="$1"
-
   if [ -n "${BONSLY_FLAKE:-}" ]; then
     candidate="${BONSLY_FLAKE%/}"
 
-    if [ -f "$candidate/$flake_name/flake.nix" ]; then
-      printf '%s\n' "$candidate/$flake_name"
-      return 0
-    fi
-
-    if [ "${candidate##*/}" = "$flake_name" ] && [ -f "$candidate/flake.nix" ]; then
+    if [ -f "$candidate/flake.nix" ]; then
       printf '%s\n' "$candidate"
       return 0
     fi
 
     repo_candidate="${candidate%/*}"
     [ -n "$repo_candidate" ] || repo_candidate="/"
-    if [ -f "$repo_candidate/$flake_name/flake.nix" ]; then
-      printf '%s\n' "$repo_candidate/$flake_name"
+    if [ -f "$repo_candidate/flake.nix" ]; then
+      printf '%s\n' "$repo_candidate"
       return 0
     fi
 
-    echo "BONSLY_FLAKE ne permet pas de trouver le flake $flake_name: $candidate" >&2
+    echo "BONSLY_FLAKE ne permet pas de trouver le flake Bonsly: $candidate" >&2
     return 1
   fi
 
   candidate="$PWD"
   while [ "$candidate" != "/" ]; do
-    if [ -f "$candidate/$flake_name/flake.nix" ]; then
-      printf '%s\n' "$candidate/$flake_name"
-      return 0
-    fi
-
-    if [ "${candidate##*/}" = "$flake_name" ] && [ -f "$candidate/flake.nix" ]; then
+    if [ -f "$candidate/flake.nix" ]; then
       printf '%s\n' "$candidate"
       return 0
     fi
@@ -57,12 +45,12 @@ resolve_flake() {
     [ -n "$candidate" ] || candidate="/"
   done
 
-  if [ "$flake_name" = "home-manager" ] && [ -f "$HOME/.config/home-manager/flake.nix" ]; then
+  if [ -f "$HOME/.config/home-manager/flake.nix" ]; then
     printf '%s\n' "$HOME/.config/home-manager"
     return 0
   fi
 
-  echo "Flake $flake_name introuvable." >&2
+  echo "Flake Bonsly introuvable." >&2
   echo "Lance update depuis le dépôt bonsly ou définis BONSLY_FLAKE." >&2
   return 1
 }
@@ -76,7 +64,7 @@ deploy_registeel() {
       ;;
   esac
 
-  flake_path=$(resolve_flake nixos)
+  flake_path=$(resolve_flake)
   target=${BONSLY_REGISTEEL_TARGET:-admin@registeel}
   build_dir=$(mktemp -d)
   trap 'rm -rf "$build_dir"' EXIT
@@ -150,7 +138,7 @@ if $update_home || $update_system; then
 fi
 
 if $update_home; then
-  flake_path=$(resolve_flake home-manager)
+  flake_path=$(resolve_flake)
   echo "Mise à jour de Home Manager..."
   nh home switch "$flake_path" -c "$hm_user@$host"
 fi
@@ -162,7 +150,7 @@ fi
 
 if $update_system; then
   if [ -f "/etc/NIXOS" ]; then
-    flake_path=$(resolve_flake nixos)
+    flake_path=$(resolve_flake)
     echo "Mise à jour de NixOS..."
     nh os switch "$flake_path" -H "$host"
   else

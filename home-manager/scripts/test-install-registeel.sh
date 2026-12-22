@@ -15,8 +15,8 @@ prepare() {
   log=$home/log
   bin=$home/bin
   key=$home/id_install
-  mkdir -p "$bin" "$home/.config/home-manager" "$home/repo/nixos"
-  : > "$home/repo/nixos/flake.nix"
+  mkdir -p "$bin" "$home/.config/home-manager" "$home/repo"
+  : > "$home/repo/flake.nix"
   : > "$key"
   cat > "$bin/hostname" <<EOF
 #!/bin/sh

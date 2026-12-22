@@ -103,34 +103,34 @@ if $run_nix; then
     private_args=(--override-input bonsly-private "path:$PWD/nixos/tests/private-stub")
   fi
 
-  echo "==> NixOS flake evaluation (muk, gardevoir)"
-  nix eval --raw "${private_args[@]}" ./nixos#nixosConfigurations.muk.config.system.build.toplevel.drvPath
-  printf '\n'
-  nix eval --raw "${private_args[@]}" ./nixos#nixosConfigurations.gardevoir.config.system.build.toplevel.drvPath
-  printf '\n'
-
   stub_args=("${private_args[@]}")
   if $stub_meloetta; then
     stub_args+=(--override-input meloetta "path:$PWD/nixos/tests/meloetta-stub")
   fi
 
+  echo "==> NixOS flake evaluation (muk, gardevoir)"
+  nix eval --raw "${stub_args[@]}" .#nixosConfigurations.muk.config.system.build.toplevel.drvPath
+  printf '\n'
+  nix eval --raw "${stub_args[@]}" .#nixosConfigurations.gardevoir.config.system.build.toplevel.drvPath
+  printf '\n'
+
   echo "==> NixOS flake evaluation (registeel with test SSH credentials)"
-  nix eval --raw "${stub_args[@]}" ./nixos#checks.x86_64-linux.registeel.drvPath
+  nix eval --raw "${stub_args[@]}" .#checks.x86_64-linux.registeel.drvPath
   printf '\n'
 
   echo "==> Home Manager flake evaluation (monzey@muk, monzey@gardevoir)"
-  nix eval --raw "${stub_args[@]}" "./home-manager#homeConfigurations.monzey@muk.activationPackage.drvPath"
+  nix eval --raw "${stub_args[@]}" ".#homeConfigurations.monzey@muk.activationPackage.drvPath"
   printf '\n'
-  nix eval --raw "${stub_args[@]}" "./home-manager#homeConfigurations.monzey@gardevoir.activationPackage.drvPath"
+  nix eval --raw "${stub_args[@]}" ".#homeConfigurations.monzey@gardevoir.activationPackage.drvPath"
   printf '\n'
 fi
 
 if $run_server_vm; then
   echo "==> NixOS server VM test"
-  nix build --no-link -L ./nixos#checks.x86_64-linux.server
+  nix build --no-link -L .#checks.x86_64-linux.server
 fi
 
 if $run_meloetta_vm; then
   echo "==> NixOS Meloetta VM test"
-  nix build --no-link -L ./nixos#checks.x86_64-linux.meloetta
+  nix build --no-link -L .#checks.x86_64-linux.meloetta
 fi
