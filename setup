@@ -29,13 +29,8 @@ if [ -e "$link" ] && [ ! -L "$link" ]; then
   exit 1
 fi
 mkdir -p "$HOME/.config"
-ln -sfn "$root/home-manager" "$link"
+ln -sfn "$root" "$link"
 
-echo "Activation de NixOS ($host)..."
-sudo nixos-rebuild switch --flake "$root/nixos#$host" \
+echo "Activation de NixOS et Home Manager ($host)..."
+sudo nixos-rebuild switch --flake "$root#$host" \
   --option experimental-features "nix-command flakes"
-
-echo "Activation de Home Manager (monzey@$host)..."
-hm=$(nix build --no-link --print-out-paths \
-  "$root/home-manager#homeConfigurations.monzey@$host.activationPackage")
-"$hm/activate"

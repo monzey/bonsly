@@ -74,28 +74,22 @@ jobs:
           PY
           }
 
-          before_nixos="$(protected_nodes nixos/flake.lock)"
-          before_hm="$(protected_nodes home-manager/flake.lock)"
+          before_lock="$(protected_nodes flake.lock)"
 
           # Positional names are required. Omitting them would update every
-          # input, including the private git+ssh inputs.
-          nix flake update --flake ./nixos nixpkgs neovim-nightly-overlay
-          # nixpkgs follows nixos-unstable, so it moves with that input.
-          nix flake update --flake ./home-manager nixos-unstable home-manager mcp-hub
+          # input, including the private and pinned inputs.
+          nix flake update --flake . nixpkgs nixos-unstable neovim-nightly-overlay home-manager mcp-hub sops-nix comin
 
-          after_nixos="$(protected_nodes nixos/flake.lock)"
-          after_hm="$(protected_nodes home-manager/flake.lock)"
-          if [[ "$before_nixos" != "$after_nixos" || "$before_hm" != "$after_hm" ]]; then
+          after_lock="$(protected_nodes flake.lock)"
+          if [[ "$before_lock" != "$after_lock" ]]; then
             echo "Refusing to open a pull request: a private or pinned input changed." >&2
-            echo "nixos before: $before_nixos" >&2
-            echo "nixos after:  $after_nixos" >&2
-            echo "home-manager before: $before_hm" >&2
-            echo "home-manager after:  $after_hm" >&2
+            echo "before: $before_lock" >&2
+            echo "after:  $after_lock" >&2
             exit 1
           fi
 
           status="$(git status --porcelain --untracked-files=all)"
-          unexpected="$(printf '%s\n' "$status" | awk 'NF {print $NF}' | grep -v -E '^(nixos/flake.lock|home-manager/flake.lock)$' || true)"
+          unexpected="$(printf '%s\n' "$status" | awk 'NF {print $NF}' | grep -v -E '^flake\.lock$' || true)"
           if [[ -n "$unexpected" ]]; then
             echo "Refusing to open a pull request: unexpected files changed." >&2
             printf '%s\n' "$unexpected" >&2
@@ -110,8 +104,7 @@ jobs:
           delete-branch: true
           base: master
           add-paths: |
-            nixos/flake.lock
-            home-manager/flake.lock
+            flake.lock
           author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
           committer: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
           commit-message: |

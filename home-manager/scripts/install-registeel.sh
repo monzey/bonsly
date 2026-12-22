@@ -14,40 +14,28 @@ usage() {
 }
 
 resolve_flake() {
-  flake_name="$1"
-
   if [ -n "${BONSLY_FLAKE:-}" ]; then
     candidate="${BONSLY_FLAKE%/}"
 
-    if [ -f "$candidate/$flake_name/flake.nix" ]; then
-      printf '%s\n' "$candidate/$flake_name"
-      return 0
-    fi
-
-    if [ "${candidate##*/}" = "$flake_name" ] && [ -f "$candidate/flake.nix" ]; then
+    if [ -f "$candidate/flake.nix" ]; then
       printf '%s\n' "$candidate"
       return 0
     fi
 
     repo_candidate="${candidate%/*}"
     [ -n "$repo_candidate" ] || repo_candidate="/"
-    if [ -f "$repo_candidate/$flake_name/flake.nix" ]; then
-      printf '%s\n' "$repo_candidate/$flake_name"
+    if [ -f "$repo_candidate/flake.nix" ]; then
+      printf '%s\n' "$repo_candidate"
       return 0
     fi
 
-    echo "BONSLY_FLAKE ne permet pas de trouver le flake $flake_name: $candidate" >&2
+    echo "BONSLY_FLAKE ne permet pas de trouver le flake Bonsly: $candidate" >&2
     return 1
   fi
 
   candidate="$PWD"
   while [ "$candidate" != "/" ]; do
-    if [ -f "$candidate/$flake_name/flake.nix" ]; then
-      printf '%s\n' "$candidate/$flake_name"
-      return 0
-    fi
-
-    if [ "${candidate##*/}" = "$flake_name" ] && [ -f "$candidate/flake.nix" ]; then
+    if [ -f "$candidate/flake.nix" ]; then
       printf '%s\n' "$candidate"
       return 0
     fi
@@ -56,7 +44,7 @@ resolve_flake() {
     [ -n "$candidate" ] || candidate="/"
   done
 
-  echo "Flake $flake_name introuvable." >&2
+  echo "Flake Bonsly introuvable." >&2
   echo "Lance install-registeel depuis le dépôt bonsly ou définis BONSLY_FLAKE." >&2
   return 1
 }
@@ -99,8 +87,8 @@ EOF
 }
 
 build_artifacts() {
-  flake_path=$(resolve_flake nixos)
-  repo=${flake_path%/nixos}
+  flake_path=$(resolve_flake)
+  repo=$flake_path
   if git -C "$repo" rev-parse HEAD >/dev/null 2>&1; then
     echo "Révision $(git -C "$repo" rev-parse HEAD)"
     if [ -n "$(git -C "$repo" status --porcelain)" ]; then

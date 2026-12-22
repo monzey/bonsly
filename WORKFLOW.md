@@ -132,8 +132,8 @@ Lorsque le daemon Nix est accessible et qu’une vérification de build complet 
 pour le ticket, tu peux aussi vérifier sans activation :
 
 ```sh
-nix build --no-link ./home-manager#homeConfigurations.'monzey@gardevoir'.activationPackage
-nix build --no-link ./nixos#nixosConfigurations.gardevoir.config.system.build.toplevel
+nix build --no-link .#homeConfigurations.'monzey@gardevoir'.activationPackage
+nix build --no-link .#nixosConfigurations.gardevoir.config.system.build.toplevel
 ```
 
 Le sandbox n’a pas d’accès réseau. Si une vérification locale est bloquée par le cloisonnement

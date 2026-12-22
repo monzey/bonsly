@@ -12,8 +12,9 @@ hosts: `muk` (development, Intel) and `gardevoir` (home, AMD/NVIDIA).
 ## Repo map
 
 ```text
-nixos/                System flake: configuration.nix + hosts/<host>/default.nix
-home-manager/         User flake: home.nix + hosts/<host>.nix, modules/, configs/, scripts/
+flake.nix             Unified root flake (NixOS + Home Manager + checks)
+nixos/                System configuration: configuration.nix + hosts/<host>/default.nix
+home-manager/         User configuration: home.nix + hosts/<host>.nix, modules/, configs/, scripts/
 desktop/caelestia/    Local shell flake and full-history Git subtree
 scripts/check.sh      Isolated verification runner (scripts, Rust, Nix eval, server and Meloetta VMs)
 devenv.nix            Isolated development and verification toolchain shell
@@ -143,7 +144,7 @@ Identify the actual machine before selecting a host output; see the migration no
   and is distributed by `home-manager/modules/local-skills/default.nix`.
 - Spec Kit uses `.agents/skills/speckit-*/` and `specs/`. Commit shared tooling, manifests,
   configuration and feature artifacts; respect `.specify/.gitignore` for local state.
-- `home-manager/` and `nixos/` are independent flakes; rebuild only the affected configuration.
+- Root `flake.nix` unifies NixOS (`nixosConfigurations.{muk,gardevoir,registeel}`, with Home Manager integrated as a NixOS module on `muk` and `gardevoir` so `comin` deploys both) and standalone Home Manager (`homeConfigurations.monzey@{muk,gardevoir}` for fast `update -h` iterations without `sudo`).
 - Home Manager's `shell` input is `path:../desktop/caelestia` (Nix >= 2.26). Build shell edits with
   `update -h`; no separate Shell push or lock revision bump is needed. Add new files to Git before building.
 - Caelestia is a full-history subtree. From a clean Bonsly root, merge upstream with

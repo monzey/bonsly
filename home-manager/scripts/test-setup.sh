@@ -71,8 +71,6 @@ rm -rf "$home"
 prepare
 run_setup monzey muk
 [ "$rc" -eq 0 ] || fail "muk should activate"
-[ "$(readlink "$home/.config/home-manager")" = "$root/home-manager" ] || fail "home-manager link"
-grep -q "sudo nixos-rebuild switch --flake $root/nixos#muk --option experimental-features nix-command flakes" "$log" || fail "nixos switch"
-grep -q "nix build --no-link --print-out-paths $root/home-manager#homeConfigurations.monzey@muk.activationPackage" "$log" || fail "home-manager build"
-grep -q '^activate$' "$log" || fail "activate"
+[ "$(readlink "$home/.config/home-manager")" = "$root" ] || fail "home-manager link"
+grep -q "sudo nixos-rebuild switch --flake $root#muk --option experimental-features nix-command flakes" "$log" || fail "nixos switch"
 rm -rf "$home"
