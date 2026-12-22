@@ -73,6 +73,7 @@
               description = "Home Manager environment for monzey";
               wantedBy = [ "multi-user.target" ];
               after = [ "local-fs.target" "systemd-user-sessions.service" ];
+              path = [ pkgs.nix pkgs.coreutils pkgs.systemd pkgs.dbus pkgs.gnugrep pkgs.gnused ];
               serviceConfig = {
                 Type = "oneshot";
                 User = "monzey";
@@ -81,6 +82,8 @@
                 Environment = [
                   "HOME=/home/monzey"
                   "USER=monzey"
+                  "XDG_RUNTIME_DIR=/run/user/1000"
+                  "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
                 ];
                 ExecStart = "${(mkHome host).activationPackage}/activate";
               };
