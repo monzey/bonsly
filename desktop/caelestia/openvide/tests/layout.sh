@@ -31,9 +31,13 @@ case "$1" in
     ;;
   clients)
     [[ "${OPENVIDE_TEST_NO_CLIENTS:-}" != 1 ]] || exit 1
+    # Worktree sets of the base-selection test count as already running.
+    worktrees=$(find "$HOME/wt-fixture.worktrees" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | jq -Rn '[inputs]')
     jq -n --argjson mapped "$(if [[ -f "$OPENVIDE_TEST_AGENT_MAPPED" ]]; then echo true; else echo false; fi)" \
-      --argjson editor "$(if [[ -f "$OPENVIDE_TEST_EDITOR_MAPPED" ]]; then echo true; else echo false; fi)" '
+      --argjson editor "$(if [[ -f "$OPENVIDE_TEST_EDITOR_MAPPED" ]]; then echo true; else echo false; fi)" \
+      --argjson worktrees "$worktrees" '
       [{"class":"openvide-agent-fixture","workspace":{"name":"fixture-code"},"pid":42}]
+      + ($worktrees | map({"class":("openvide-agent-wt-fixture-" + .),"workspace":{"name":("wt-fixture-" + . + "-code")},"pid":45}))
       + (if $mapped then [{"class":"openvide-agent-agent-fixture","workspace":{"name":"agent-fixture-code"},"pid":43}] else [] end)
       + (if $editor then [{"class":"neovide","workspace":{"name":"agent-fixture-code"},"address":"0x123","pid":44}] else [] end)'
     ;;
@@ -143,6 +147,34 @@ rm "$OPENVIDE_TEST_AGENT_MAPPED" "$OPENVIDE_TEST_EDITOR_MAPPED"
 OPENVIDE_SET_AGENT=0 bash "$openvide/scripts/openvide.sh" --launch-agent "$HOME/agent-fixture" claude
 [[ $(< "$OPENVIDE_TEST_KITTY") != *bwrap* ]]
 
+# New worktrees start from the freshly fetched shared remote (`upstream` in a fork),
+# never from a stale fork or local branch; an explicit base wins; a missing base fails.
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+git init -q --bare -b master "$temporary/upstream.git"
+git init -q -b master "$temporary/seed"
+git -C "$temporary/seed" commit -q --allow-empty -m one
+git -C "$temporary/seed" push -q "$temporary/upstream.git" master
+git clone -q --bare "$temporary/upstream.git" "$temporary/fork.git"
+git clone -q -o upstream "$temporary/upstream.git" "$HOME/wt-fixture"
+git -C "$HOME/wt-fixture" remote add origin "$temporary/fork.git"
+git -C "$temporary/seed" commit -q --allow-empty -m two
+git -C "$temporary/seed" branch feat-1-iu
+git -C "$temporary/seed" commit -q --allow-empty -m three
+git -C "$temporary/seed" push -q "$temporary/upstream.git" master feat-1-iu
+bash "$openvide/scripts/openvide.sh" --create-worktree wt-fixture task-1 task-1 claude
+[[ $(git -C "$HOME/wt-fixture.worktrees/task-1" rev-parse HEAD) == $(git -C "$temporary/seed" rev-parse master) ]]
+[[ -z $(git -C "$HOME/wt-fixture" config --get branch.task-1.merge || true) ]]
+bash "$openvide/scripts/openvide.sh" --create-worktree wt-fixture task-2 task-2 claude feat-1-iu
+[[ $(git -C "$HOME/wt-fixture.worktrees/task-2" rev-parse HEAD) == $(git -C "$temporary/seed" rev-parse feat-1-iu) ]]
+if bash "$openvide/scripts/openvide.sh" --create-worktree wt-fixture task-3 task-3 claude missing 2>/dev/null; then
+  echo 'Expected a missing base to be rejected' >&2
+  exit 1
+fi
+[[ ! -e "$HOME/wt-fixture.worktrees/task-3" ]]
+bash "$openvide/scripts/openvide.sh" --list-branches wt-fixture |
+  jq -e 'map(.value) | index("feat-1-iu") and index("master") and (index("HEAD") | not)' >/dev/null
+
 # Exercise shell dispatch in a source checkout (installed packages use real helpers).
 if [[ ! -d "$openvide/bin" ]]; then
   if result=$(OPENVIDE_TEST_NO_CLIENTS=1 bash "$openvide/scripts/openvide.sh" --send-task fixture - </dev/null 2>&1); then
@@ -174,4 +206,4 @@ if [[ -d "$openvide/bin" ]]; then
   fi
   [[ "$result" == *'Task message is empty'* ]]
 fi
-echo 'PASS: QML namespace, profiles, helper discovery, set reuse and packaged binaries'
+echo 'PASS: QML namespace, profiles, helper discovery, set reuse, worktree bases and packaged binaries'

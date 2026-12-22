@@ -446,18 +446,32 @@ list_repos() {
     json_list
 }
 
+# Remote holding the shared branches: `upstream` when the checkout is a fork,
+# otherwise `origin`. Prints nothing for a repository without these remotes.
+source_remote() {
+  local remote
+  for remote in upstream origin; do
+    if git -C "$1" remote get-url "$remote" >/dev/null 2>&1; then
+      printf '%s\n' "$remote"
+      return 0
+    fi
+  done
+}
+
 list_branches() {
   local repo="$1"
   local repo_path="$HOME/$repo"
+  local remote
+  remote=$(source_remote "$repo_path")
   {
     printf 'action\t__new_branch__\t[nouvelle branche]\n'
-    git -C "$repo_path" branch -r 2>/dev/null |
-      grep -v 'HEAD' |
-      sed 's|.*origin/||' |
-      sed 's/^[[:space:]]*//' |
-      sort |
-      while IFS= read -r branch; do printf 'branch\t%s\t%s\n' "$branch" "$branch"; done ||
-      true
+    if [[ -n "$remote" ]]; then
+      git -C "$repo_path" for-each-ref --format='%(refname:lstrip=3)' "refs/remotes/$remote" 2>/dev/null |
+        grep -vx 'HEAD' |
+        sort |
+        while IFS= read -r branch; do printf 'branch\t%s\t%s\n' "$branch" "$branch"; done ||
+        true
+    fi
   } | json_list
 }
 
@@ -501,16 +515,51 @@ open_project() {
   ) 9>"$project_state_dir/$proj.set.lock"
 }
 
+# Start point of a new branch: the requested base (`<remote>/<base>`, else any
+# commit-ish), or the shared remote's default branch. Never a local branch that
+# may lag behind, unless the repository has no remote at all.
+resolve_base() {
+  local repo_path="$1" remote="$2" base="$3" ref
+  if [[ -n "$base" ]]; then
+    for ref in ${remote:+"$remote/$base"} "$base"; do
+      if git -C "$repo_path" rev-parse --verify --quiet "$ref^{commit}" >/dev/null; then
+        printf '%s\n' "$ref"
+        return 0
+      fi
+    done
+    return 1
+  fi
+  if [[ -n "$remote" ]]; then
+    ref=$(git -C "$repo_path" symbolic-ref --quiet --short "refs/remotes/$remote/HEAD" 2>/dev/null || true)
+    for ref in $ref "$remote/main" "$remote/master"; do
+      if git -C "$repo_path" rev-parse --verify --quiet "$ref^{commit}" >/dev/null; then
+        printf '%s\n' "$ref"
+        return 0
+      fi
+    done
+  fi
+  ref=$(git -C "$repo_path" branch --show-current 2>/dev/null || true)
+  printf '%s\n' "${ref:-main}"
+}
+
 create_worktree() {
   local repo="$1"
   local branch="$2"
   local wt_name="${3:-$2}"
   local agent="${4:-}"
+  local base_arg="${5:-}"
   local repo_path="$HOME/$repo"
-  local repo_parent repo_name wt_dir wt_path base
+  local repo_parent repo_name wt_dir wt_path base remote
 
   [[ -d "$repo_path" && -n "$branch" ]] || exit 0
   bash "$agent_menu" --check "$repo_path" "$agent"
+
+  # Refresh the shared branches first: a stale fork or local branch must not
+  # become the start point. Offline, keep going with the last fetched refs.
+  remote=$(source_remote "$repo_path")
+  if [[ -n "$remote" ]] && ! GIT_TERMINAL_PROMPT=0 timeout 60 git -C "$repo_path" fetch --quiet "$remote"; then
+    printf 'Openvide: git fetch %s failed; using the last fetched branches.\n' "$remote" >&2
+  fi
 
   repo_parent=$(dirname "$repo_path")
   repo_name=$(basename "$repo_path")
@@ -521,18 +570,22 @@ create_worktree() {
   fi
 
   wt_path="$wt_dir/$wt_name"
-  mkdir -p "$wt_dir"
-
-  base=$(git -C "$repo_path" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|origin/||' || true)
-  [[ -z "$base" ]] && base=$(git -C "$repo_path" branch --show-current 2>/dev/null || true)
-  [[ -z "$base" ]] && base="main"
 
   if git -C "$repo_path" show-ref --verify --quiet "refs/heads/$branch"; then
+    mkdir -p "$wt_dir"
     git -C "$repo_path" worktree add "$wt_path" "$branch"
-  elif git -C "$repo_path" show-ref --verify --quiet "refs/remotes/origin/$branch"; then
-    git -C "$repo_path" worktree add --track -b "$branch" "$wt_path" "origin/$branch"
+  elif [[ -n "$remote" ]] && git -C "$repo_path" show-ref --verify --quiet "refs/remotes/$remote/$branch"; then
+    mkdir -p "$wt_dir"
+    git -C "$repo_path" worktree add --track -b "$branch" "$wt_path" "$remote/$branch"
   else
-    git -C "$repo_path" worktree add -b "$branch" "$wt_path" "$base"
+    base=$(resolve_base "$repo_path" "$remote" "$base_arg") || {
+      printf 'Openvide: base %s not found in %s.\n' "$base_arg" "$repo" >&2
+      exit 1
+    }
+    # The new branch does not track its base, so a bare `git push` cannot
+    # target the shared default branch.
+    mkdir -p "$wt_dir"
+    git -C "$repo_path" worktree add --no-track -b "$branch" "$wt_path" "$base"
   fi
 
   open_project "${wt_path#$HOME/}" "$agent"
@@ -576,7 +629,7 @@ case "$mode" in
 --toggle-tool) toggle_project_tool "${2:-}" ;;
 --switch-set) switch_set "${2:-}" ;;
 --launch-agent) launch_agent_window "${2:-}" "${3:-}" ;;
---create-worktree) create_worktree "${2:-}" "${3:-}" "${4:-${3:-}}" "${5:-}" ;;
+--create-worktree) create_worktree "${2:-}" "${3:-}" "${4:-${3:-}}" "${5:-}" "${6:-}" ;;
 --send-task) send_task "${2:?project relative to HOME required}" "${3:--}" ;;
 *)
   echo "Usage: openvide.sh --list-projects|--list-repos|--list-branches|--list-sets|--list-workspaces|--switch-workspace|--open-project|--open-git|--open-terminal|--toggle-tool|--switch-set|--launch-agent|--create-worktree|--send-task" >&2

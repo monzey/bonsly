@@ -84,7 +84,11 @@ branch, before creating the worktree or opening any project windows. Escape
 returns to the previous selection without launching anything. The selected
 agent starts with the set; switching to an existing set keeps its windows.
 The internal helpers accept `--open-project <project> <agent>` and
-`--create-worktree <repo> <branch> <worktree-name> <agent>`.
+`--create-worktree <repo> <branch> <worktree-name> <agent> [<base>]`.
+Worktree creation fetches the shared remote (`upstream` in a fork, else
+`origin`) and starts a new branch, untracked, from `<remote>/<base>` or from
+that remote's default branch; an unknown base fails. The picker lists the
+shared remote's branches.
 
 New sets launch only the coding agent in the project's named code workspace,
 silently, on any monitor layout. `--open-project` reuses a live agent without
