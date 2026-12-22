@@ -22,7 +22,7 @@ dès l’évaluation. Le compte qui lance `nix build` doit pouvoir joindre
 construit le profil et copie la fermeture. Voir
 [déployer une nouvelle révision](registeel.md#déployer-une-nouvelle-révision).
 
-`nixos/flake.nix` affecte
+`flake.nix` affecte
 `meloetta.packages.${system}.default` à `services.meloetta.package`.
 La CI et `./scripts/check.sh --nix --stub-meloetta` remplacent l’input par
 [`nixos/tests/meloetta-stub`](../nixos/tests/meloetta-stub/flake.nix), qui ne
@@ -78,22 +78,25 @@ force pas cet input.
 
 ## Fournir les credentials
 
-Les jetons restent des fichiers hors Git et hors store Nix. Le répertoire
-`/var/lib/meloetta-secrets` est créé en `0700 root:root`. Chaque fichier est
-`root:root` `0600` et ne contient qu’une valeur. systemd les copie pour
-l’unité, puis le lanceur exporte les variables et efface
-`CREDENTIALS_DIRECTORY`.
+Les deux jetons GitHub (`meloetta/github-tracker` et `meloetta/github-publish`)
+sont chiffrés avec `sops-nix` dans `bonsly-private/secrets/registeel.yaml` et
+déchiffrés dans `/run/secrets/meloetta/` (`0400 root:root`, avec redémarrage
+automatique de `meloetta.service` à la rotation). Seul le fichier sentinelle
+`/var/lib/meloetta-secrets/enabled` reste manuel sur `registeel`.
+systemd charge les jetons via `LoadCredential`, puis le lanceur exporte les
+variables et efface `CREDENTIALS_DIRECTORY`.
 [Credentials systemd](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#Credentials)
 
-| Fichier | Variable | Usage |
+| Secret / Fichier | Variable | Usage |
 | --- | --- | --- |
-| `github-tracker` | `MELOETTA_GITHUB_TOKEN` | Lecture des trackers. `Issues: Read` sur `monzey/bonsly` et `monzey/meloetta`. |
-| `github-publish` | `MELOETTA_GITHUB_PUBLISH_TOKEN` | Publication. Sur `monzey/bonsly` et `monzey/meloetta` : `Contents: Read and write`, `Pull requests: Read and write`, `Issues: Read and write`, `Actions: Read`. |
-| `enabled` | — | Fichier vide. Sa présence lève `ConditionPathExists` et autorise le démarrage. |
+| `meloetta/github-tracker` (`sops`) | `MELOETTA_GITHUB_TOKEN` | Lecture du GitHub Project (`repo` + `read:project`). |
+| `meloetta/github-publish` (`sops`) | `MELOETTA_GITHUB_PUBLISH_TOKEN` | Publication PR, CI et colonnes Status (`repo` + `workflow` + `project`). |
+| `/var/lib/meloetta-secrets/enabled` | — | Fichier vide. Sa présence lève `ConditionPathExists` et autorise le démarrage. |
 
-Les deux workflows partagent ces jetons. Après une rotation, redémarrer
-l’unité pour recharger les credentials. Si une tentative est en cours,
-demander d’abord l’arrêt progressif.
+Pour tourner un jeton : éditer `secrets/registeel.yaml` avec `sops` dans
+`bonsly-private`, pousser, mettre à jour `bonsly-private` dans `bonsly`
+(`nix flake update bonsly-private`) et pousser (`comin` applique et redémarre
+`meloetta.service`, ou `update -v` pour déployer immédiatement).
 [Permissions de publication](https://github.com/monzey/meloetta#passer-un-ticket-en-revue)
 
 Créer `enabled` seulement quand les clones, les jetons et la session Codex
@@ -148,9 +151,10 @@ Pour accéder au tableau de bord depuis gardevoir, utiliser le
    Ouvrir `http://127.0.0.1:8080` sur ce poste.
    [Tableau de bord](https://github.com/monzey/meloetta#consulter-le-tableau-de-bord-local)
 
-3. Vérifier un cycle de lecture, puis un ticket de recette. Pour Bonsly, le
-   label est `meloetta` sur `monzey/bonsly`. Pour Meloetta,
-   le label est `meloetta` sur `monzey/meloetta`. Confirmer l’agent sous le
+3. Vérifier un cycle de lecture, puis un ticket de recette. Les deux workflows
+   partagent le GitHub Project `monzey#1` (`Todo`/`In Progress` → `In Review`
+   ou `Blocked`), filtré par dépôt (`monzey/bonsly` et `monzey/meloetta`).
+   Confirmer l’agent sous le
    compte `meloetta`, la copie sous la racine du workflow, le push, la PR
    brouillon, la lecture de la CI et la remise en revue. Les journaux ne
    doivent pas contenir les jetons. Répéter le contrôle après un redémarrage

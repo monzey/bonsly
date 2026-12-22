@@ -51,7 +51,7 @@ Tu travailles sur le ticket **{{ issue.identifier }} — {{ issue.title }}** dan
 
 {{ issue.description }}
 
-{% if review_label %}
+{% if review_label or review_status %}
 ## Retours de revue
 
 Appelle `github_review_feedback` avec un objet vide au début de la tentative.
@@ -75,9 +75,10 @@ blocage et termine la tentative avant toute publication.
 3. **Aucune activation système** : n’exécute jamais `update`, `home-manager switch`,
    `nixos-rebuild switch` ni `hyprctl reload`. Les vérifications restent strictement en
    lecture, test ou évaluation/build sans activation dans cette copie.
-4. **Hôtes et flakes indépendants** : `nixos/` et `home-manager/` sont deux flakes distincts.
-   Distingue les changements partagés (`nixos/configuration.nix`, `home-manager/home.nix`)
-   des profils spécifiques (`muk` Intel/dev et `gardevoir` AMD/NVIDIA/maison).
+4. **Flake unifié et hôtes** : le `flake.nix` racine unifie NixOS (`nixos/`) et Home Manager
+   (`home-manager/`). Distingue les changements partagés (`nixos/configuration.nix`,
+   `home-manager/home.nix`) des profils spécifiques (`muk` Intel/dev, `gardevoir`
+   AMD/NVIDIA/maison et `registeel` VPS).
 5. **Fichiers protégés et secrets** :
    - Ne modifie jamais `nixos/hosts/*/hardware-configuration.nix`.
    - Ne consulte, ne lis ni ne crée aucun secret (`home-manager/configs/ssh/id_ed25519`,
@@ -163,11 +164,11 @@ Passe `draft: true` à la création pour que GitHub Actions exécute la CI sur l
 La PR cible `{{ publication_base }}`. Utilise le lien renvoyé dans ton compte rendu et laisse
 l’issue ouverte.
 
-{% if review_label %}
+{% if review_label or review_status %}
 Après la publication, appelle `github_handoff` avec `commit` au même SHA. L’outil exige la
 réussite du workflow CI `{{ review_workflow }}` pour ce SHA et cette PR. Il marque le brouillon
-prêt pour revue et retire le label `{{ review_label }}` de l’issue dans le tracker. Un relecteur demande une nouvelle
-révision en écrivant dans cette PR puis en remettant `{{ review_label }}` sur l’issue.
+prêt pour revue et passe la carte dans `{{ review_status | default: review_label }}`. Un relecteur
+demande une nouvelle révision en écrivant dans cette PR puis en remettant le ticket en état actif.
 
 Si la CI est encore en cours, termine le tour en indiquant l’attente. Meloetta continue à
 vérifier le SHA publié après la fin de la tentative. En cas d’échec, cite le lien de la CI et
