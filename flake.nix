@@ -9,7 +9,7 @@
     gh-nixpkgs.url = "github:NixOS/nixpkgs/331800de5053fcebacf6813adb5db9c9dca22a0c";
     mcp-hub.url = "github:ravitemer/mcp-hub";
     # Private: CI replaces it with nixos/tests/meloetta-stub.
-    meloetta.url = "github:monzey/meloetta/v0.0.3";
+    meloetta.url = "github:monzey/meloetta?ref=refs/tags/v0.0.4";
     # Private: CI replaces it with nixos/tests/private-stub.
     bonsly-private.url = "github:monzey/bonsly-private";
     sops-nix = {
