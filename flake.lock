@@ -514,6 +514,7 @@
         "nixpkgs": "nixpkgs_5",
         "shell": "shell",
         "shell-nixpkgs": "shell-nixpkgs",
+        "smeargle": "smeargle",
         "sops-nix": "sops-nix"
       }
     },
@@ -549,6 +550,26 @@
         "owner": "nixos",
         "repo": "nixpkgs",
         "rev": "b51242d7d43689db2f3be91bd05d5b24fbb469c4",
+        "type": "github"
+      }
+    },
+    "smeargle": {
+      "inputs": {
+        "nixpkgs": [
+          "nixos-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798024514,
+        "narHash": "sha256-7hYBgHy5MnZr7N343cmpBPICtp5x9xUfhTzDQ8jzdwo=",
+        "owner": "monzey",
+        "repo": "smeargle",
+        "rev": "5156a1c4d7231e39108d1318c2b95e998845ad5d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "monzey",
+        "repo": "smeargle",
         "type": "github"
       }
     },

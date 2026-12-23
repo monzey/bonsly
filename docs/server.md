@@ -51,7 +51,8 @@ contrôles suivants.
 
 Le premier contrôle démarre deux clients (`gardevoir` et `muk`) et le profil
 `registeel` sous QEMU sur `x86_64-linux`. Il utilise des adresses de test et
-deux paires de clés publiées par Nixpkgs. Le contrôle vérifie le nom d’hôte
+deux paires de clés publiées par Nixpkgs. Les modules Comin sont chargés
+mais le déploiement automatique est désactivé dans la VM. Le contrôle vérifie le nom d’hôte
 `registeel`, la connexion SSH de `admin` et l’accès à `sudo` depuis chaque
 client, ainsi que le refus de `root` et du mot de passe. Il teste les sources
 autorisées et bloquées en IPv4 et IPv6 et l’accès limité au port OpenSSH
