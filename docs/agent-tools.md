@@ -67,7 +67,10 @@ Claude uses a private experimental MCP channel with terminal confirmation. See
 Third-party agent skills are pinned with `fetchFromGitHub` (Caveman uses `sparseCheckout` of the
 skill dirs) and linked with `home.file` into the shared skill directories above. Bump `rev` +
 `hash` in the module to update. Ponytail's main skill is imported through shared `home.nix` for
-both hosts; its plugin, hooks and companion skills are not installed.
+both hosts; its plugin, hooks and companion skills are not installed. Smeargle (visual mockup CLI
+and companion skill) is imported from the `smeargle` flake input via `inputs.smeargle.homeModules.default`
+in `home-manager/home.nix`, which installs the `smeargle` command and links its skill into the same
+three skill directories on both hosts.
 
 ## OpenCode
 
