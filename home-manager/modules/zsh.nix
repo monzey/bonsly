@@ -93,8 +93,17 @@
       --color=info:#7aa2f7,prompt:#7dcfff,pointer:#7dcfff 
       --color=marker:#9ece6a,spinner:#9ece6a,header:#9ece6a'
 
-      # NNN
-      export NNN_OPTS="cExH"
+      # NNN (Tokyo Night palette + preview-tui ouvert par défaut dans Kitty/tmux)
+      export NNN_OPTS="aAcExH"
+      export NNN_COLORS="4562"
+      export NNN_FCOLORS="03030402000506f401030501"
+      nnn() {
+        if [[ -n "$KITTY_LISTEN_ON" || -n "$TMUX" ]] && [[ " $* " != *" -P "* ]]; then
+          command nnn -P p "$@"
+        else
+          command nnn "$@"
+        fi
+      }
 
       # NVM
       [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm

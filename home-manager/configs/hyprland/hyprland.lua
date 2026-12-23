@@ -268,6 +268,12 @@ hl.window_rule({
 })
 
 hl.window_rule({
+	match = { class = "swayimg.*" },
+	float = true,
+	center = true,
+})
+
+hl.window_rule({
 	match = { class = "chromium", title = "DevTools" },
 	workspace = "7 silent",
 })
