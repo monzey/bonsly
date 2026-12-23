@@ -83,7 +83,7 @@ blocage et termine la tentative avant toute publication.
    - Ne modifie jamais `nixos/hosts/*/hardware-configuration.nix`.
    - Ne consulte, ne lis ni ne crée aucun secret (`home-manager/configs/ssh/id_ed25519`,
      `home-manager/configs/openvpn/conf.ovpn`, `.env`, jetons).
-   - Laisse `animate/`, `preview.png`, `wall.png`, `recdsk` et `home-manager/configs/cursor/`
+   - Laisse `animate/`, `wall.png`, `recdsk` et `home-manager/configs/cursor/`
      intacts sauf demande explicite du ticket.
    - Dans `desktop/caelestia/`, préserve la licence et l’historique subtree ; ne modifie pas
      les fichiers `.lock` à la main et évite toute mise à jour d’entrée Nix sans rapport.
