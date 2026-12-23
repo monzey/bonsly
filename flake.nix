@@ -8,6 +8,10 @@
     # Pin GitHub CLI to 2.93.0.
     gh-nixpkgs.url = "github:NixOS/nixpkgs/331800de5053fcebacf6813adb5db9c9dca22a0c";
     mcp-hub.url = "github:ravitemer/mcp-hub";
+    smeargle = {
+      url = "github:monzey/smeargle";
+      inputs.nixpkgs.follows = "nixos-unstable";
+    };
     # Private: CI replaces it with nixos/tests/meloetta-stub.
     meloetta.url = "github:monzey/meloetta?ref=refs/tags/v0.0.4";
     # Private: CI replaces it with nixos/tests/private-stub.
@@ -138,7 +142,13 @@
         comin = ./nixos/modules/comin.nix;
       };
       checks.${system} = {
-        server = pkgs.testers.runNixOSTest ./nixos/tests/server.nix;
+        server = pkgs.testers.runNixOSTest {
+          imports = [ ./nixos/tests/server.nix ];
+          nodes.server = { lib, ... }: {
+            imports = [ comin.nixosModules.comin ./nixos/modules/comin.nix ];
+            bonsly.comin.enable = lib.mkForce false;
+          };
+        };
         meloetta = pkgs.testers.runNixOSTest ./nixos/tests/meloetta.nix;
         registeel = registeelTest.config.system.build.toplevel;
         registeel-disko = registeelTest.config.system.build.diskoScript;

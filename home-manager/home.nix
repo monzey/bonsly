@@ -16,6 +16,7 @@
     ./modules/ponytail
     ./modules/local-skills
     ./modules/agents
+    inputs.smeargle.homeModules.default
     ./scripts/update.nix
     ./scripts/install-registeel.nix
     ./scripts/nv.nix
