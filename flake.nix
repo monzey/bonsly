@@ -138,7 +138,13 @@
         comin = ./nixos/modules/comin.nix;
       };
       checks.${system} = {
-        server = pkgs.testers.runNixOSTest ./nixos/tests/server.nix;
+        server = pkgs.testers.runNixOSTest {
+          imports = [ ./nixos/tests/server.nix ];
+          nodes.server = { lib, ... }: {
+            imports = [ comin.nixosModules.comin ./nixos/modules/comin.nix ];
+            bonsly.comin.enable = lib.mkForce false;
+          };
+        };
         meloetta = pkgs.testers.runNixOSTest ./nixos/tests/meloetta.nix;
         registeel = registeelTest.config.system.build.toplevel;
         registeel-disko = registeelTest.config.system.build.diskoScript;
