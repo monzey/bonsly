@@ -34,7 +34,7 @@ force pas cet input.
 - Le module crée le compte `meloetta:meloetta`, domicile `/var/lib/meloetta`
   en mode `0700`. Le PATH du service contient le paquet Meloetta, Git, Bash,
   puis `runtimePackages` : Codex, Antigravity (`agy`), Grok (`grok`),
-  `bubblewrap`, `devenv`, Nix, Python 3 et ripgrep. Le paquet Codex vient de
+  `bubblewrap`, `devenv`, Nix, Node.js 22, Python 3 et ripgrep. Le paquet Codex vient de
   [`nixos/packages/codex.nix`](../nixos/packages/codex.nix), l’archive npm
   qui place `codex-code-mode-host` à côté du binaire réel. L’archive GitHub
   ne contient que `codex` et fait échouer chaque appel d’outil.
@@ -57,7 +57,8 @@ force pas cet input.
   comme credential, authentifie la lecture. Les tmpfiles créent les
   répertoires en `0750 meloetta:meloetta`.
   - `/srv/meloetta`, branche `main` (`workspace.source: .`) ;
-  - `/srv/bonsly`, branche `master` (`workspace.source: /srv/bonsly`).
+  - `/srv/bonsly`, branche `master` (`workspace.source: /srv/bonsly`) ;
+  - `/srv/smeargle`, branche `master` (`workspace.source: /srv/smeargle`).
   Le répertoire de lancement est `/srv/meloetta`.
 - Les fichiers workflow restent ceux de ces clones :
 
@@ -65,6 +66,7 @@ force pas cet input.
   | --- | --- | --- | --- |
   | `bonsly` | `/srv/bonsly/WORKFLOW.md` | `/tmp/meloetta-workspaces-bonsly` | `/var/lib/meloetta/workflows/bonsly` |
   | `meloetta` | `/srv/meloetta/WORKFLOW.md` | `/tmp/meloetta-workspaces-monzey` | `/var/lib/meloetta/workflows/meloetta` |
+  | `smeargle` | `/srv/smeargle/WORKFLOW.md` | `/tmp/meloetta-workspaces-smeargle` | `/var/lib/meloetta/workflows/smeargle` |
 
   `PrivateTmp` isole `/tmp`. Chaque racine est un montage lié de l’état
   systemd (`StateDirectory`, mode `0700`). Conserver le même nom et le même
