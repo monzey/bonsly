@@ -196,5 +196,5 @@ Identify the actual machine before selecting a host output; see the migration no
 ## Generated and unrelated files
 
 - Do not manually edit `nixos/hosts/*/hardware-configuration.nix` (generated hardware configuration).
-- Leave `animate/`, `preview.png`, `wall.png`, `recdsk` and binary cursor assets in
+- Leave `animate/`, `wall.png`, `recdsk` and binary cursor assets in
   `home-manager/configs/cursor/` alone unless the task concerns them.

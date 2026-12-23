@@ -12,8 +12,6 @@
   <a href="https://github.com/monzey/bonsly/actions/workflows/ci.yml"><img src="https://github.com/monzey/bonsly/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI" /></a>
 </p>
 
-![Bonsly desktop preview](./preview.png?raw=true)
-
 ## Hosts
 
 | Host | Role | Stack |
