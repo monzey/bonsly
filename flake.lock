@@ -560,11 +560,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798024514,
-        "narHash": "sha256-7hYBgHy5MnZr7N343cmpBPICtp5x9xUfhTzDQ8jzdwo=",
+        "lastModified": 1798027827,
+        "narHash": "sha256-AGO1DYNBsEdOZqLGk0z0/EeV6+8mgT5UpQurivmbe8w=",
         "owner": "monzey",
         "repo": "smeargle",
-        "rev": "5156a1c4d7231e39108d1318c2b95e998845ad5d",
+        "rev": "6653368e200f1098664a581b8819430be90ac625",
         "type": "github"
       },
       "original": {
