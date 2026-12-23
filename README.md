@@ -8,6 +8,10 @@
   Declarative multi-host <strong>NixOS</strong> &amp; <strong>Home Manager</strong> configuration — workstations, customised Caelestia desktop shell, and VPS.
 </p>
 
+<p align="center">
+  <a href="https://github.com/monzey/bonsly/actions/workflows/ci.yml"><img src="https://github.com/monzey/bonsly/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI" /></a>
+</p>
+
 ![Bonsly desktop preview](./preview.png?raw=true)
 
 ## Hosts
