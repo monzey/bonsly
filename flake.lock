@@ -329,16 +329,16 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798024220,
-        "narHash": "sha256-IcE95oYbkmRuYiUwnRCsQj5dTNtPps6F+ArmK6kJRxM=",
+        "lastModified": 1798055204,
+        "narHash": "sha256-ODms9O30MSUkw7ZUou6GQlfoDxfr4SUl9gyUSAosYp8=",
         "owner": "monzey",
         "repo": "meloetta",
-        "rev": "89c76d5177d1f8c18b627bdc6848d9535fc44b39",
+        "rev": "bf5b60b4cd7708d36236e4895f12a55722358f96",
         "type": "github"
       },
       "original": {
         "owner": "monzey",
-        "ref": "refs/tags/v0.0.4",
+        "ref": "refs/tags/v0.0.6",
         "repo": "meloetta",
         "type": "github"
       }
