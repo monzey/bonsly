@@ -8,6 +8,10 @@
     # Pin GitHub CLI to 2.93.0.
     gh-nixpkgs.url = "github:NixOS/nixpkgs/331800de5053fcebacf6813adb5db9c9dca22a0c";
     mcp-hub.url = "github:ravitemer/mcp-hub";
+    smeargle = {
+      url = "github:monzey/smeargle";
+      inputs.nixpkgs.follows = "nixos-unstable";
+    };
     # Private: CI replaces it with nixos/tests/meloetta-stub.
     meloetta.url = "github:monzey/meloetta/v0.0.3";
     # Private: CI replaces it with nixos/tests/private-stub.
