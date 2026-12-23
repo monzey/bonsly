@@ -44,6 +44,28 @@
       "text/html" = [ "firefox-default.desktop" ];
       "x-scheme-handler/http" = [ "firefox-default.desktop" ];
       "x-scheme-handler/https" = [ "firefox-default.desktop" ];
+    } // lib.genAttrs [
+      "image/avif"
+      "image/bmp"
+      "image/gif"
+      "image/heif"
+      "image/jpeg"
+      "image/jxl"
+      "image/png"
+      "image/svg+xml"
+      "image/tiff"
+      "image/webp"
+    ] (_: [ "swayimg.desktop" ]);
+  };
+
+  programs.nnn = {
+    enable = true;
+    package = pkgs.nnn.override { withNerdIcons = true; };
+    plugins = {
+      src = "${pkgs.nnn}/share/plugins";
+      mappings = {
+        p = "preview-tui";
+      };
     };
   };
 
@@ -96,7 +118,7 @@
     delta
     nerd-fonts.victor-mono
     nerd-fonts.fira-code
-    nnn
+    swayimg
     ripgrep
     bat
     btop
@@ -104,7 +126,6 @@
     vesktop
     vbam
     unzip
-    xplr
     grim
     # mako
     slurp
@@ -135,10 +156,8 @@
 
     unstablePkgs.google-chrome
     unstablePkgs.firefox-devedition
-    unstablePkgs.yazi
     unstablePkgs.chatgpt
     unstablePkgs.devenv
-    unstablePkgs.superfile
     unstablePkgs.kitty
     unstablePkgs.typescript
     unstablePkgs.ollama
@@ -172,13 +191,12 @@
     ".config/rofi" = { source = ./configs/rofi; recursive = true; };
     ".config/nvim" = { source = ./configs/nvim; recursive = true; };
     ".local/share/nvim/nix-plugins".source = "${inputs.shell.packages.${system}.with-cli}/share/caelestia-shell/assets/nvim-plugins";
-    ".config/xplr" = { source = ./configs/xplr; recursive = true; };
+    ".config/swayimg" = { source = ./configs/swayimg; recursive = true; };
     ".config/neovide" = { source = ./configs/neovide; recursive = true; };
     ".config/openvpn" = { source = ./configs/openvpn; recursive = true; };
     ".config/direnv" = { source = ./configs/direnv; recursive = true; };
     ".config/mcphub" = { source = ./configs/mcphub; recursive = true; };
     ".config/opencode" = { source = ./configs/opencode; recursive = true; };
-    ".config/superfile" = { source = ./configs/superfile; recursive = true; };
     ".aider.conf.yml" = { source = ./configs/aider/.aider.conf.yml; };
     ".ssh/id_ed25519.pub" = { source = ./configs/ssh/id_ed25519.pub; };
     ".gitconfig" = { source = ./configs/git/.gitconfig; };

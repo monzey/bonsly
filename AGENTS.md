@@ -46,7 +46,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit shared RTK agent integrations (muk + gardevoir) | `home-manager/modules/rtk/default.nix`, imported by `home-manager/home.nix` |
 | Edit Claude Code launcher / update channel | `home-manager/modules/claude/default.nix` (shared native installation for terminal and Openvide) |
 | Edit Claude Code user settings | `home-manager/configs/claude/settings.json` (+ `bonsly-private` for muk work overrides); `programs.claude-code.mutableSettings` in `home-manager/modules/claude/default.nix` |
-| Edit desktop MIME associations | `home-manager/home.nix` (shared Firefox defaults) + `home-manager/hosts/{muk,gardevoir}.nix` (host handlers) |
+| Edit desktop MIME associations | `home-manager/home.nix` (shared Firefox and image defaults) + `home-manager/hosts/{muk,gardevoir}.nix` (host handlers) |
 | Edit global caveman skills | `home-manager/modules/caveman/default.nix` |
 | Edit shared Ponytail skill (muk + gardevoir) | `home-manager/modules/ponytail/default.nix` |
 | Edit shared Smeargle CLI & mockup skill (muk + gardevoir) | Flake input `smeargle` in `flake.nix`, imported via `inputs.smeargle.homeModules.default` in `home-manager/home.nix` |
