@@ -3,6 +3,7 @@
 let
   checkout = "/srv/meloetta";
   bonsly = "/srv/bonsly";
+  smeargle = "/srv/smeargle";
   # Root-only token files provisioned by hand: github-tracker, github-publish.
   # Creating `enabled` here allows the service to start.
   secrets = "/var/lib/meloetta-secrets";
@@ -23,6 +24,7 @@ in
       pkgs.bubblewrap
       pkgs.devenv
       pkgs.nix
+      pkgs.nodejs_22
       pkgs.python3
       pkgs.ripgrep
     ];
@@ -40,6 +42,10 @@ in
         workflowFile = "${checkout}/WORKFLOW.md";
         workspaceRoot = "/tmp/meloetta-workspaces-monzey";
       };
+      smeargle = {
+        workflowFile = "${smeargle}/WORKFLOW.md";
+        workspaceRoot = "/tmp/meloetta-workspaces-smeargle";
+      };
     };
     sources = {
       bonsly = {
@@ -51,6 +57,11 @@ in
         url = "https://github.com/monzey/meloetta.git";
         path = checkout;
         branch = "main";
+      };
+      smeargle = {
+        url = "https://github.com/monzey/smeargle.git";
+        path = smeargle;
+        branch = "master";
       };
     };
   };
