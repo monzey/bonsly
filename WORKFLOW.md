@@ -18,6 +18,7 @@ github_publish:
     workflow: ci.yml
     automatic:
       agent: codex
+      fallback: [grok]
       max_rounds: 3
       instructions: |
         Compare le diff aux critères du ticket et aux conventions d’AGENTS.md.
@@ -52,6 +53,7 @@ codex:
   stall_timeout_ms: 300000
   # model: gpt-5.4  # choix facultatif du modèle Codex
 grok:
+  reasoning_effort: low
   permission_mode: bypassPermissions
   sandbox: workspace
 ---
