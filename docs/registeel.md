@@ -207,6 +207,37 @@ Mise en service avant le premier `update -v` sur chaque machine :
    (`tailscale serve status` pour vérifier, `sudo tailscale serve reset` pour
    la retirer).
 
+## n8n
+
+Le profil [`nixos/hosts/registeel/n8n.nix`](../nixos/hosts/registeel/n8n.nix)
+active `services.n8n` sur `127.0.0.1:5678` (fuseau `Europe/Paris`, sans port
+ouvert dans `nftables`). Il utilise un compte système dédié `n8n` (`/var/lib/n8n`
+en `0700`), place `grok` dans le `PATH` du service et réactive le nœud
+*Execute Command* tout en gardant *Local File Trigger* désactivé.
+
+`bonsly-private` fournit `WEBHOOK_URL` et la clé de chiffrement
+`n8n/encryption-key` via `sops-nix` (`N8N_ENCRYPTION_KEY_FILE`, chargée comme
+credential systemd).
+
+Mise en service :
+
+1. Dans `bonsly-private`, ajouter la clé `n8n.encryption-key` dans
+   `secrets/registeel.yaml` avec `sops` (par exemple générée via
+   `head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'`), pousser, puis mettre
+   à jour l’input `bonsly-private` dans `bonsly` et déployer (`update -v` ou
+   `comin`).
+2. L’exposition HTTPS sur le port `8443` (Meloetta occupe le port `443`) est
+   gérée automatiquement par `n8n-tailscale-serve.service`
+   (`tailscale serve --https=8443 --yes http://127.0.0.1:5678`).
+3. Authentifier le CLI Grok pour le compte `n8n` :
+
+   ```sh
+   sudo -u n8n -H grok login
+   ```
+
+   Dans les nœuds *Execute Command*, utiliser `grok --sandbox disabled -p ...`
+   (le service systemd `n8n` active `RestrictNamespaces=yes`).
+
 ## Recette
 
 - Depuis `gardevoir` et `muk` via Tailscale, vérifier l’empreinte attendue, la connexion

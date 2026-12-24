@@ -104,6 +104,7 @@
         modules = [
           ./nixos/hosts/registeel
           ./nixos/hosts/registeel/meloetta.nix
+          ./nixos/hosts/registeel/n8n.nix
           ./nixos/hosts/registeel/vps.nix
           (diskoSource + "/module.nix")
           sops-nix.nixosModules.sops
