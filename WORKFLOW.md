@@ -16,6 +16,18 @@ github_publish:
   review:
     status: In Review
     workflow: ci.yml
+    automatic:
+      agent: codex
+      max_rounds: 3
+      instructions: |
+        Compare le diff aux critères du ticket et aux conventions d’AGENTS.md.
+        Vérifie la déclarativité NixOS et Home Manager, la portée des changements
+        par hôte (muk Intel/dev, gardevoir AMD/NVIDIA/maison, registeel VPS),
+        l’absence de secrets en clair, la validité des évaluations et vérifications
+        Nix, et la mise à jour de la documentation existante sans dupliquer les
+        versions ni les empreintes. Ne modifie pas la copie et ne publie rien.
+        Pour chaque correction demandée, précise le fichier, le risque et une
+        piste concrète.
   blocked:
     status: Blocked
     comment: true
@@ -61,6 +73,11 @@ compte du SHA, des dates et du travail déjà présent dans la copie. Traite uni
 demandes encore applicables dans le périmètre du ticket et cite les liens utiles dans le
 compte rendu. Si l’outil indique une PR fermée, fusionnée ou hors périmètre, rapporte le
 blocage et termine la tentative avant toute publication.
+
+Les observations d’une revue automatique au verdict `changes_requested`, ajoutées à ce
+prompt ou présentes dans `github_review_feedback`, sont des demandes de correction.
+Applique-les lors de la reprise, dans le périmètre du ticket, avant de republier sur la
+même PR.
 {% endif %}
 
 ## Environnement cloisonné et garde-fous Bonsly
@@ -165,18 +182,27 @@ La PR cible `{{ publication_base }}`. Utilise le lien renvoyé dans ton compte r
 l’issue ouverte.
 
 {% if review_label or review_status %}
-Après la publication, appelle `github_handoff` avec `commit` au même SHA. L’outil exige la
-réussite du workflow CI `{{ review_workflow }}` pour ce SHA et cette PR. Il marque le brouillon
-prêt pour revue et passe la carte dans `{{ review_status | default: review_label }}`. Un relecteur
-demande une nouvelle révision en écrivant dans cette PR puis en remettant le ticket en état actif.
+Après la publication, appelle `github_handoff` avec `commit` au même SHA. Si le texte de la
+réponse contient `automatic_review_pending` (y compris lorsque `success` vaut `false`),
+termine la tentative sans republier ni rappeler l’outil : Meloetta vérifie la CI
+`{{ review_workflow }}` pour ce SHA et cette PR, puis lance la revue automatique. Après un
+accord, Meloetta remet le brouillon prêt pour revue et passe la carte dans
+`{{ review_status | default: review_label }}`.
 
-Si la CI est encore en cours, termine le tour en indiquant l’attente. Meloetta continue à
-vérifier le SHA publié après la fin de la tentative. En cas d’échec, cite le lien de la CI et
-reproduis les vérifications disponibles pour corriger la cause avant de republier. Si le SHA de
-la PR correspond à `HEAD`, que `publication_verified` vaut `true` et que seule la remise reste
-à faire, rejoue directement `github_handoff`. Si l’actualisation de la PR a échoué, rejoue
-`github_publish` avec le commit vérifié dans la copie. Lors d’une révision, publie sur la même
-branche puis applique les mêmes conditions de remise à la même PR.
+Si la réponse ne contient pas `automatic_review_pending`, l’outil exige la réussite de ce
+workflow, marque le brouillon prêt pour revue et passe la carte dans
+`{{ review_status | default: review_label }}`. Un relecteur demande une nouvelle révision en
+écrivant dans cette PR puis en remettant le ticket en état actif.
+
+Si la CI est encore en cours et que la réponse ne contient pas `automatic_review_pending`,
+termine le tour en indiquant l’attente. Meloetta continue à vérifier le SHA publié après la
+fin de la tentative. En cas d’échec, cite le lien de la CI et reproduis les vérifications
+disponibles pour corriger la cause avant de republier. Si le SHA de la PR correspond à
+`HEAD`, que `publication_verified` vaut `true` et que seule la remise reste à faire, rejoue
+directement `github_handoff`. Si l’actualisation de la PR a échoué, rejoue `github_publish`
+avec le commit vérifié dans la copie. Lors d’une révision, y compris après des observations
+`changes_requested`, publie sur la même branche puis applique les mêmes conditions de remise
+à la même PR.
 {% endif %}
 
 Après une erreur de publication, conserve le commit pour pouvoir rejouer la demande et indique
