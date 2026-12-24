@@ -14,11 +14,11 @@
     },
     "bonsly-private": {
       "locked": {
-        "lastModified": 1798106228,
-        "narHash": "sha256-vL3r32V6FReBpLZemji6fZsF7e8F/wvEziU/flPwgWI=",
+        "lastModified": 1798115348,
+        "narHash": "sha256-yoS7C2LnMuPGCa01IEp3gYERJ4hYdM+OMFa1uu+eEaA=",
         "owner": "monzey",
         "repo": "bonsly-private",
-        "rev": "6bf784ec3db6a3acac49e29d96911ad38b22b104",
+        "rev": "a447a97c3a7edb25c1652a0d60c0db07c208263b",
         "type": "github"
       },
       "original": {
