@@ -36,6 +36,7 @@ in
       grok
       pkgs.bash
       pkgs.coreutils
+      pkgs.nodejs_22
     ];
     serviceConfig = {
       DynamicUser = lib.mkForce false;
