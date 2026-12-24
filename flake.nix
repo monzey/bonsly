@@ -13,7 +13,7 @@
       inputs.nixpkgs.follows = "nixos-unstable";
     };
     # Private: CI replaces it with nixos/tests/meloetta-stub.
-    meloetta.url = "github:monzey/meloetta?ref=refs/tags/v0.0.9";
+    meloetta.url = "github:monzey/meloetta?ref=refs/tags/v0.0.10";
     # Private: CI replaces it with nixos/tests/private-stub.
     bonsly-private.url = "github:monzey/bonsly-private";
     sops-nix = {
