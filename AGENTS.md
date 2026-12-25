@@ -50,6 +50,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit global caveman skills | `home-manager/modules/caveman/default.nix` |
 | Edit shared Ponytail skill (muk + gardevoir) | `home-manager/modules/ponytail/default.nix` |
 | Edit shared Smeargle CLI & mockup skill (muk + gardevoir) | Flake input `smeargle` in `flake.nix`, imported via `inputs.smeargle.homeModules.default` in `home-manager/home.nix` |
+| Edit Greninja Wayland shell (toggle via `bonsly.shell`) | Flake input `greninja` in `flake.nix`, imported via `inputs.greninja.homeModules.default` in `home-manager/home.nix`; `bonsly.shell` in `home-manager/modules/hyprland.nix` and `home-manager/hosts/<host>.nix` |
 | Edit local shared agent skills | `home-manager/configs/skills/` + `home-manager/modules/local-skills/default.nix` |
 | Edit Antigravity CLI config | `home-manager/configs/antigravity/` + `home-manager/modules/antigravity/default.nix` |
 | Edit Caelestia shell behaviour | `desktop/caelestia/` (see its `README.md`) |

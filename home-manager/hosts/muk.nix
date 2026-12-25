@@ -3,6 +3,7 @@
 {
   imports = [ ../home.nix ];
   bonsly.host = "muk";
+  bonsly.shell = "greninja";
   home.packages = [ pkgs.snyk ];
 
   xdg.configFile."caelestia/home-manager/shell.json".source = lib.mkForce (
