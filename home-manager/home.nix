@@ -17,6 +17,7 @@
     ./modules/local-skills
     ./modules/agents
     inputs.smeargle.homeModules.default
+    inputs.greninja.homeModules.default
     ./scripts/update.nix
     ./scripts/install-registeel.nix
     ./scripts/nv.nix
@@ -106,6 +107,184 @@
     lsof
     teams-for-linux
     brightnessctl
+    swaybg
+    hyprlock
+    (pkgs.writeShellScriptBin "greninja-osd" ''
+      set -euo pipefail
+      case "''${1:-}" in
+        vol-up)
+          wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+
+          ;;
+        vol-down)
+          wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+          ;;
+        vol-mute)
+          wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+          ;;
+        bright-up)
+          brightnessctl s 10%+ >/dev/null
+          pct="$(brightnessctl -m | cut -d, -f4 | tr -d '%')"
+          exec greninja osd --kind brightness --value "''${pct:-50}"
+          ;;
+        bright-down)
+          brightnessctl s 10%- >/dev/null
+          pct="$(brightnessctl -m | cut -d, -f4 | tr -d '%')"
+          exec greninja osd --kind brightness --value "''${pct:-50}"
+          ;;
+        *)
+          exit 1
+          ;;
+      esac
+      info="$(wpctl get-volume @DEFAULT_AUDIO_SINK@)"
+      vol="$(awk '{printf "%d", $2 * 100 + 0.5}' <<<"$info")"
+      if grep -q MUTED <<<"$info"; then
+        exec greninja osd --kind volume --value "$vol" --muted
+      else
+        exec greninja osd --kind volume --value "$vol"
+      fi
+    '')
+    (pkgs.writeShellScriptBin "greninja-workspace-create" ''
+      set -euo pipefail
+      spec="$(jq -nc '{
+        id: "workspace-create",
+        eyebrow: "HYPRLAND // NOUVEL ESPACE",
+        title_main: "Créer un",
+        title_accent: "Espace",
+        placeholder: "Nom du nouvel espace (Entrée pour créer)…",
+        unit_singular: "espace",
+        unit_plural: "espaces",
+        cta_label: "Créer",
+        cta_busy: "Création…",
+        empty_title: "Tapez un nom puis Entrée",
+        allow_custom_input: true,
+        items: []
+      }')"
+      res="$(greninja picker --spec "$spec")"
+      name="$(jq -r '.selected // empty' <<<"$res")"
+      [[ -n "$name" ]] || exit 0
+      exec hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$name\" })"
+    '')
+    (pkgs.writeShellScriptBin "greninja-openvide" ''
+      set -euo pipefail
+      pick() {
+        local res
+        res="$(greninja picker --spec "$1")"
+        jq -r '.selected // empty' <<<"$res"
+      }
+      pick_agent() {
+        pick "$(jq -nc '{
+          id: "openvide-agent",
+          eyebrow: "OPENVIDE // AGENT",
+          title_main: "Choisir un",
+          title_accent: "Agent",
+          placeholder: "Filtrer un agent…",
+          unit_singular: "agent",
+          unit_plural: "agents",
+          cta_label: "Lancer",
+          cta_busy: "Lancement…",
+          items: [
+            {id:"agy", title:"Antigravity (agy)", subtitle:"Agent CLI Google Antigravity", badge:"AGENT", group:"agents", icon:"terminal", meta:"agy"},
+            {id:"claude", title:"Claude Code", subtitle:"Agent CLI Anthropic", badge:"AGENT", group:"agents", icon:"terminal", meta:"claude"},
+            {id:"codex", title:"Codex", subtitle:"Agent CLI OpenAI", badge:"AGENT", group:"agents", icon:"terminal", meta:"codex"},
+            {id:"opencode", title:"OpenCode", subtitle:"Agent CLI OpenCode", badge:"AGENT", group:"agents", icon:"terminal", meta:"opencode"},
+            {id:"grok", title:"Grok", subtitle:"Agent CLI xAI", badge:"AGENT", group:"agents", icon:"terminal", meta:"grok"},
+            {id:"copilot", title:"Copilot", subtitle:"Agent CLI GitHub", badge:"AGENT", group:"agents", icon:"terminal", meta:"copilot"}
+          ]
+        }')"
+      }
+      case "''${1:-open}" in
+        switch)
+          sets_json="$(openvide --list-sets 2>/dev/null || echo '[]')"
+          spec="$(jq -nc --argjson list "$sets_json" '{
+            id: "openvide-sets",
+            eyebrow: "OPENVIDE // SETS ACTIFS",
+            title_main: "Openvide",
+            title_accent: "Sets",
+            placeholder: "Basculer sur un set…",
+            unit_singular: "set",
+            unit_plural: "sets",
+            cta_label: "Basculer",
+            cta_busy: "Bascule…",
+            empty_title: "Aucun set actif",
+            items: ($list | map({id:.value, title:.label, subtitle:"Set Openvide actif", badge:"SET", group:"sets", icon:"folder-git-2", meta:.value, live:true}))
+          }')"
+          sel="$(pick "$spec")"
+          [[ -n "$sel" ]] || exit 0
+          exec openvide --switch-set "$sel"
+          ;;
+        open)
+          proj_json="$(openvide --list-projects 2>/dev/null || echo '[]')"
+          spec="$(jq -nc --argjson list "$proj_json" '{
+            id: "openvide-projects",
+            eyebrow: "OPENVIDE // PROJETS",
+            title_main: "Ouvrir un",
+            title_accent: "Projet",
+            placeholder: "Rechercher un dépôt ou créer un worktree…",
+            unit_singular: "projet",
+            unit_plural: "projets",
+            cta_label: "Ouvrir",
+            cta_busy: "Ouverture…",
+            items: ($list | map({
+              id: .value,
+              title: (if .value == "__new_worktree__" then "+ Nouveau worktree" else .label end),
+              subtitle: (if .value == "__new_worktree__" then "Créer un worktree isolé depuis un dépôt existant" else ("~/" + .value) end),
+              badge: (if .value == "__new_worktree__" then "ACTION" else "REPO" end),
+              group: (if .value == "__new_worktree__" then "actions" else "repos" end),
+              icon: (if .value == "__new_worktree__" then "git-branch" else "folder-git-2" end),
+              meta: .value
+            }))
+          }')"
+          sel="$(pick "$spec")"
+          [[ -n "$sel" ]] || exit 0
+          if [[ "$sel" == "__new_worktree__" ]]; then
+            repos_json="$(openvide --list-repos 2>/dev/null || echo '[]')"
+            repo="$(pick "$(jq -nc --argjson list "$repos_json" '{
+              id: "openvide-repos",
+              eyebrow: "OPENVIDE // WORKTREE (1/3)",
+              title_main: "Dépôt",
+              title_accent: "Source",
+              placeholder: "Choisir le dépôt…",
+              cta_label: "Suivant",
+              items: ($list | map({id:.value, title:.label, subtitle:("~/" + .value), badge:"REPO", group:"repos", icon:"folder-git-2", meta:.value}))
+            }')")"
+            [[ -n "$repo" ]] || exit 0
+            branches_json="$(openvide --list-branches "$repo" 2>/dev/null || echo '[]')"
+            branch="$(pick "$(jq -nc --argjson list "$branches_json" --arg repo "$repo" '{
+              id: "openvide-branches",
+              eyebrow: "OPENVIDE // WORKTREE (2/3)",
+              title_main: "Branche",
+              title_accent: "de base",
+              placeholder: ("Branche dans " + $repo + "…"),
+              cta_label: "Suivant",
+              items: ($list | map({id:.value, title:.label, subtitle:$repo, badge:"BRANCH", group:"branches", icon:"git-branch", meta:.value}))
+            }')")"
+            [[ -n "$branch" ]] || exit 0
+            wt_name="$(pick "$(jq -nc --arg repo "$repo" --arg branch "$branch" '{
+              id: "openvide-wt-name",
+              eyebrow: "OPENVIDE // WORKTREE (3/3)",
+              title_main: "Nom du",
+              title_accent: "Worktree",
+              placeholder: ("Nom (ex: fix-auth) depuis " + $branch + "…"),
+              cta_label: "Créer",
+              empty_title: "Tapez le nom du worktree puis Entrée",
+              allow_custom_input: true,
+              items: []
+            }')")"
+            [[ -n "$wt_name" ]] || exit 0
+            agent="$(pick_agent)"
+            [[ -n "$agent" ]] || exit 0
+            exec openvide --create-worktree "$repo" "$wt_name" "$wt_name" "$branch" "$agent"
+          else
+            agent="$(pick_agent)"
+            [[ -n "$agent" ]] || exit 0
+            exec openvide --open-project "$sel" "$agent"
+          fi
+          ;;
+        *)
+          exit 1
+          ;;
+      esac
+    '')
     wl-clipboard
     jq
     wf-recorder
@@ -242,7 +421,7 @@
 
   home.sessionPath = [ "$HOME/.local/bin" ];
 
-  systemd.user.services.caelestia-shell = {
+  systemd.user.services.caelestia-shell = lib.mkIf (config.bonsly.shell == "caelestia") {
     Unit = {
       Description = "Caelestia Shell";
       After = [ "graphical-session.target" ];
@@ -261,6 +440,35 @@
     };
   };
 
+  systemd.user.services.greninja = lib.mkIf (config.bonsly.shell == "greninja") {
+    Unit = {
+      Description = "Greninja Wayland Shell";
+      After = [ "graphical-session.target" ];
+    };
+
+    Service = {
+      Type = "exec";
+      ExecStart = "${inputs.greninja.packages.${system}.default}/bin/greninja";
+      Restart = "on-failure";
+      RestartSec = "2s";
+      TimeoutStopSec = "5s";
+    };
+  };
+
+  systemd.user.services.greninja-wallpaper = lib.mkIf (config.bonsly.shell == "greninja") {
+    Unit = {
+      Description = "Greninja Wallpaper (swaybg)";
+      After = [ "graphical-session.target" ];
+    };
+
+    Service = {
+      Type = "exec";
+      ExecStart = "${pkgs.swaybg}/bin/swaybg -i ${inputs.greninja}/docs/design/ligne-de-nuit/assets/city.png -m fill";
+      Restart = "on-failure";
+      RestartSec = "2s";
+    };
+  };
+
   # Refresh user caches after profile fonts and fontconfig files have changed.
   home.activation.refreshFontCache = config.lib.dag.entryAfter ["installPackages" "linkGeneration"] ''
     run ${pkgs.fontconfig}/bin/fc-cache -f
@@ -272,8 +480,11 @@
   '';
 
   home.activation.sshPrivateKey = config.lib.dag.entryAfter ["writeBoundary"] ''
-    install -m 600 "${config.home.homeDirectory}/monzey/bonsly/home-manager/configs/ssh/id_ed25519" \
-      "${config.home.homeDirectory}/.ssh/id_ed25519"
+    key="${config.home.homeDirectory}/monzey/bonsly/home-manager/configs/ssh/id_ed25519"
+    if [ -f "$key" ]; then
+      mkdir -p -m 700 "${config.home.homeDirectory}/.ssh"
+      install -m 600 "$key" "${config.home.homeDirectory}/.ssh/id_ed25519"
+    fi
   '';
 
   programs.home-manager.enable = true;

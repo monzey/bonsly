@@ -8,6 +8,12 @@ in {
     description = "Bonsly machine profile, selected by the Home Manager flake output.";
   };
 
+  options.bonsly.shell = lib.mkOption {
+    type = lib.types.enum [ "caelestia" "greninja" ];
+    default = "caelestia";
+    description = "Active desktop shell on this host (temporary toggle during Greninja migration).";
+  };
+
   config = {
     home.packages = with pkgs; [
       wayland
@@ -23,7 +29,8 @@ in {
     }) (lib.filterAttrs (name: _: name != "hyprland.lua" && name != "hosts")
       (builtins.readDir configDir))) // {
       ".config/hypr/hyprland.lua".source = pkgs.writeText "hyprland-${config.bonsly.host}.lua" (
-        builtins.readFile (configDir + "/hosts/${config.bonsly.host}.lua")
+        "local bonslyShell = \"${config.bonsly.shell}\"\n"
+        + builtins.readFile (configDir + "/hosts/${config.bonsly.host}.lua")
         + "\n"
         + builtins.readFile (configDir + "/hyprland.lua")
       );

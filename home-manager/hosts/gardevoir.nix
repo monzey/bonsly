@@ -3,8 +3,14 @@
 {
   imports = [ ../home.nix ];
   bonsly.host = "gardevoir";
+  bonsly.shell = "greninja";
   dconf.settings."org/gnome/desktop/interface".enable-animations = true;
-  home.packages = [ pkgs.steam pkgs.prismlauncher ];
+  home.packages = [
+    pkgs.appimage-run
+    pkgs.prismlauncher
+    pkgs.steam
+    pkgs.vulkan-tools
+  ];
 
   xdg.mimeApps.defaultApplications = {
     "x-scheme-handler/codex" = [ "chatgpt.desktop" ];

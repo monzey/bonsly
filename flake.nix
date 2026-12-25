@@ -12,6 +12,10 @@
       url = "github:monzey/smeargle";
       inputs.nixpkgs.follows = "nixos-unstable";
     };
+    greninja = {
+      url = "github:monzey/greninja";
+      inputs.nixpkgs.follows = "nixos-unstable";
+    };
     # Private: CI replaces it with nixos/tests/meloetta-stub.
     meloetta.url = "github:monzey/meloetta?ref=refs/tags/v0.0.10";
     # Private: CI replaces it with nixos/tests/private-stub.

@@ -245,6 +245,26 @@
         "type": "github"
       }
     },
+    "greninja": {
+      "inputs": {
+        "nixpkgs": [
+          "nixos-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798242421,
+        "narHash": "sha256-I/16BgcqVu0QAkrtA5JkdstLvNqCI60r6rNqns/i4P0=",
+        "owner": "monzey",
+        "repo": "greninja",
+        "rev": "2b78d518c7270b2e58d6f3ae8288c04448aad1b8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "monzey",
+        "repo": "greninja",
+        "type": "github"
+      }
+    },
     "hercules-ci-effects": {
       "inputs": {
         "flake-parts": "flake-parts_3",
@@ -506,6 +526,7 @@
         "bonsly-private": "bonsly-private",
         "comin": "comin",
         "gh-nixpkgs": "gh-nixpkgs",
+        "greninja": "greninja",
         "home-manager": "home-manager",
         "mcp-hub": "mcp-hub",
         "meloetta": "meloetta",
@@ -560,11 +581,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798065624,
-        "narHash": "sha256-5SH0q+HFts34FmKjL4IJ3z91A+qeMF226dC2CfJBl3M=",
+        "lastModified": 1798204352,
+        "narHash": "sha256-XA8hqXxyaxLwDQOE24dPWGNIEq6hS4ZmuqXozUtB8Ig=",
         "owner": "monzey",
         "repo": "smeargle",
-        "rev": "7e274d2b5a14a98366b2c2a99224c3ffd06599d5",
+        "rev": "4ae158c36f8a4d8fbe466604ff25767ab815c51b",
         "type": "github"
       },
       "original": {
