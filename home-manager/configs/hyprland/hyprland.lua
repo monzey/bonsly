@@ -55,14 +55,14 @@ hl.config({
 	},
 
 	general = {
-		gaps_in = 0,
-		gaps_out = 0,
+		gaps_in = 5,
+		gaps_out = 10,
 
 		border_size = 0,
 
 		col = {
-			active_border = { colors = { "rgba(33ccffee)", "rgba(00ff99ee)" }, angle = 45 },
-			inactive_border = "rgba(595959aa)",
+			active_border = { colors = { "rgba(45faffee)", "rgba(7acee8dd)", "rgba(47738aee)" }, angle = 31 },
+			inactive_border = "rgba(243b4e99)",
 		},
 
 		resize_on_border = false,
@@ -73,13 +73,13 @@ hl.config({
 	decoration = {
 		rounding = 0,
 		active_opacity = 1.0,
-		inactive_opacity = 0.8,
+		inactive_opacity = 0.88,
 
 		shadow = {
 			enabled = true,
-			range = 4,
+			range = 12,
 			render_power = 3,
-			color = "rgba(1a1a1aee)",
+			color = "rgba(040c17cc)",
 		},
 
 		blur = {
@@ -130,7 +130,7 @@ hl.animation({ leaf = "fade", enabled = true, speed = 7, bezier = "default" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "default" })
 
 if useGreninja then
-	hl.layer_rule({ name = "greninja-no-anim", match = { namespace = "^greninja" }, no_anim = true })
+	hl.layer_rule({ name = "greninja-no-anim", match = { namespace = "^greninja.*" }, no_anim = true })
 end
 
 ---------------

@@ -145,24 +145,11 @@
     '')
     (pkgs.writeShellScriptBin "greninja-workspace-create" ''
       set -euo pipefail
-      spec="$(jq -nc '{
-        id: "workspace-create",
-        eyebrow: "HYPRLAND // NOUVEL ESPACE",
-        title_main: "Créer un",
-        title_accent: "Espace",
-        placeholder: "Nom du nouvel espace (Entrée pour créer)…",
-        unit_singular: "espace",
-        unit_plural: "espaces",
-        cta_label: "Créer",
-        cta_busy: "Création…",
-        empty_title: "Tapez un nom puis Entrée",
-        allow_custom_input: true,
-        items: []
-      }')"
-      res="$(greninja picker --spec "$spec")"
-      name="$(jq -r '.selected // empty' <<<"$res")"
+      res="$(greninja input --title "Créer un espace" --placeholder "Nom du nouvel espace…")"
+      name="$(jq -r '.value // empty' <<<"$res" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
       [[ -n "$name" ]] || exit 0
-      exec hyprctl dispatch "hl.dsp.focus({ workspace = \"name:$name\" })"
+      lua_ws="$(jq -Rn --arg s "name:$name" '$s')"
+      exec hyprctl dispatch "hl.dsp.focus({ workspace = $lua_ws })"
     '')
     (pkgs.writeShellScriptBin "greninja-openvide" ''
       set -euo pipefail
@@ -194,7 +181,8 @@
       }
       case "''${1:-open}" in
         switch)
-          sets_json="$(openvide --list-sets 2>/dev/null || echo '[]')"
+          sets_json="$(openvide --list-sets 2>/dev/null || true)"
+          [[ -n "$sets_json" ]] || sets_json='[]'
           spec="$(jq -nc --argjson list "$sets_json" '{
             id: "openvide-sets",
             eyebrow: "OPENVIDE // SETS ACTIFS",
@@ -213,7 +201,8 @@
           exec openvide --switch-set "$sel"
           ;;
         open)
-          proj_json="$(openvide --list-projects 2>/dev/null || echo '[]')"
+          proj_json="$(openvide --list-projects 2>/dev/null || true)"
+          [[ -n "$proj_json" ]] || proj_json='[]'
           spec="$(jq -nc --argjson list "$proj_json" '{
             id: "openvide-projects",
             eyebrow: "OPENVIDE // PROJETS",
@@ -237,7 +226,8 @@
           sel="$(pick "$spec")"
           [[ -n "$sel" ]] || exit 0
           if [[ "$sel" == "__new_worktree__" ]]; then
-            repos_json="$(openvide --list-repos 2>/dev/null || echo '[]')"
+            repos_json="$(openvide --list-repos 2>/dev/null || true)"
+            [[ -n "$repos_json" ]] || repos_json='[]'
             repo="$(pick "$(jq -nc --argjson list "$repos_json" '{
               id: "openvide-repos",
               eyebrow: "OPENVIDE // WORKTREE (1/3)",
@@ -248,7 +238,8 @@
               items: ($list | map({id:.value, title:.label, subtitle:("~/" + .value), badge:"REPO", group:"repos", icon:"folder-git-2", meta:.value}))
             }')")"
             [[ -n "$repo" ]] || exit 0
-            branches_json="$(openvide --list-branches "$repo" 2>/dev/null || echo '[]')"
+            branches_json="$(openvide --list-branches "$repo" 2>/dev/null || true)"
+            [[ -n "$branches_json" ]] || branches_json='[]'
             branch="$(pick "$(jq -nc --argjson list "$branches_json" --arg repo "$repo" '{
               id: "openvide-branches",
               eyebrow: "OPENVIDE // WORKTREE (2/3)",
@@ -259,17 +250,7 @@
               items: ($list | map({id:.value, title:.label, subtitle:$repo, badge:"BRANCH", group:"branches", icon:"git-branch", meta:.value}))
             }')")"
             [[ -n "$branch" ]] || exit 0
-            wt_name="$(pick "$(jq -nc --arg repo "$repo" --arg branch "$branch" '{
-              id: "openvide-wt-name",
-              eyebrow: "OPENVIDE // WORKTREE (3/3)",
-              title_main: "Nom du",
-              title_accent: "Worktree",
-              placeholder: ("Nom (ex: fix-auth) depuis " + $branch + "…"),
-              cta_label: "Créer",
-              empty_title: "Tapez le nom du worktree puis Entrée",
-              allow_custom_input: true,
-              items: []
-            }')")"
+            wt_name="$(greninja input --title "Nom du worktree" --placeholder "Nom (ex: fix-auth) depuis $branch…" | jq -r '.value // empty' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
             [[ -n "$wt_name" ]] || exit 0
             agent="$(pick_agent)"
             [[ -n "$agent" ]] || exit 0
@@ -293,6 +274,7 @@
     unstablePkgs.firefox
     acpi
     inputs.shell.packages.${system}.lazygit
+    (lib.hiPrio inputs.shell.packages.${system}.openvide)
     gnumake
     delta
     nerd-fonts.victor-mono

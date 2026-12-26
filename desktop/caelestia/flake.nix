@@ -35,6 +35,7 @@
 
     packages = forAllSystems (pkgs: rec {
       lazygit = pkgs.callPackage ./nix/lazygit.nix {};
+      openvide = (pkgs.callPackage ./openvide/nix {inherit lazygit;}).package;
       caelestia-shell = pkgs.callPackage ./nix {
         inherit lazygit;
         inherit (inputs) m3shapes;

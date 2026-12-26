@@ -429,7 +429,7 @@ switch_workspace() {
 list_projects() {
   {
     printf 'action\t__new_worktree__\t[nouveau worktree]\n'
-    find "$project_root" -maxdepth "$max_depth" -name ".git" -not -path "*/node_modules/*" 2>/dev/null |
+    (find "$project_root" -maxdepth "$max_depth" -name ".git" -not -path "*/node_modules/*" 2>/dev/null || true) |
       sed 's|/.git$||' |
       sed "s|^$HOME/||" |
       sort |
@@ -438,7 +438,7 @@ list_projects() {
 }
 
 list_repos() {
-  find "$project_root" -maxdepth "$max_depth" -name ".git" -type d -not -path "*/node_modules/*" 2>/dev/null |
+  (find "$project_root" -maxdepth "$max_depth" -name ".git" -type d -not -path "*/node_modules/*" 2>/dev/null || true) |
     sed 's|/.git$||' |
     sed "s|^$HOME/||" |
     sort |
