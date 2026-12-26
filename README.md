@@ -30,8 +30,9 @@
 ## Repository layout
 
 ```text
-nixos/                System flake, shared modules, host profiles (muk, gardevoir, registeel), VM tests
-home-manager/         User flake, host profiles, modules, scripts, and app configs
+flake.nix             Unified root flake (NixOS, Home Manager, and checks)
+nixos/                System config, shared modules, host profiles (muk, gardevoir, registeel), VM tests
+home-manager/         User config, host profiles, modules, scripts, and app configs
 desktop/caelestia/    Customised Caelestia shell (local flake + Git subtree) and Openvide
 scripts/              Verification runner (check.sh)
 docs/                 Host, desktop, server, and agent tooling documentation
@@ -41,13 +42,18 @@ docs/                 Host, desktop, server, and agent tooling documentation
 
 ### Fresh NixOS install
 
+Run as user `monzey` on a NixOS installation. Because `flake.nix` references private inputs, Nix must be able to authenticate to GitHub as `root` (for example via `access-tokens` in Nix configuration) before running `./setup`.
+
 ```bash
-git clone https://github.com/monzey/bonsly.git && cd bonsly
-chmod +x setup
-./setup
+mkdir -p ~/monzey
+git clone https://github.com/monzey/bonsly.git ~/monzey/bonsly
+cd ~/monzey/bonsly
+BONSLY_HOST=gardevoir ./setup   # or muk
 ```
 
-After initial activation, place your private SSH key at `home-manager/configs/ssh/id_ed25519` and run `update`.
+`BONSLY_HOST` is required when the hostname is still the default `nixos`. Adding a new machine other than `muk` or `gardevoir` requires creating its host profile and `hardware-configuration.nix` first.
+
+After initial activation, place your private SSH key at `~/monzey/bonsly/home-manager/configs/ssh/id_ed25519` and run `update -h`.
 
 ### Daily updates
 
@@ -81,7 +87,7 @@ To merge upstream updates from a clean working tree at the repository root:
 git subtree pull --prefix=desktop/caelestia https://github.com/caelestia-dots/shell.git main
 ```
 
-Resolve any conflicts with local customisations, review dependency changes, and build Home Manager before activating. Updating upstream sources does not automatically update the dependencies pinned in `home-manager/flake.lock`.
+Resolve any conflicts with local customisations, review dependency changes, and build Home Manager before activating. Updating upstream sources does not automatically update the dependencies pinned in `flake.lock`.
 
 ## Documentation
 

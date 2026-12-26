@@ -52,6 +52,7 @@
   programs.zsh.enable = true;
 
   security.rtkit.enable = true;
+  security.pam.services.greninja-lock = {};
 
   services.pipewire = {
     enable = true;
