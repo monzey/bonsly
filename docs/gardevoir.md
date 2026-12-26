@@ -53,11 +53,13 @@ with `journalctl -u systemd-oomd` and `journalctl -k -g 'Out of memory'`.
 ## Locking
 
 gardevoir disables automatic locking (idle and before sleep) through host-specific Caelestia
-settings in `home-manager/hosts/gardevoir.nix`; manual locking and other idle actions remain available.
+settings in `home-manager/hosts/gardevoir.nix`; manual locking (`greninja lock` via
+`ext-session-lock-v1` and PAM service `greninja-lock` when `bonsly.shell = "greninja"`) and other
+idle actions remain available.
 
 ## Games
 
-Steam and Prism Launcher are installed only by `home-manager/hosts/gardevoir.nix`; the games disk
+Steam, Prism Launcher, `appimage-run` and `vulkan-tools` are installed only by `home-manager/hosts/gardevoir.nix`; the games disk
 replaces the former Windows F disk; use `/mnt/games` for Steam and Prism data (launcher
 configuration stays in the Linux home); `nixos/hosts/gardevoir/default.nix` supplies 32-bit
 graphics/audio, Steam hardware rules, and loads `nvidia_uvm` (needed by Vulkan `VK_NVX_binary_import`

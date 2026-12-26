@@ -76,7 +76,7 @@ hl.config({
 		inactive_opacity = 0.88,
 
 		shadow = {
-			enabled = true,
+			enabled = false,
 			range = 12,
 			render_power = 3,
 			color = "rgba(040c17cc)",
@@ -186,7 +186,7 @@ hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + SHIFT + SPACE", hl.dsp.exec_cmd(useGreninja and "greninja-workspace-create" or "caelestia-ipc workspaces create"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
-hl.bind(mainMod .. " + SHIFT + BACKSPACE", hl.dsp.exec_cmd(useGreninja and "hyprlock" or "caelestia-ipc lock lock"))
+hl.bind(mainMod .. " + SHIFT + BACKSPACE", hl.dsp.exec_cmd(useGreninja and "greninja lock" or "caelestia-ipc lock lock"))
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))
 if useGreninja then
 	hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("greninja system"))

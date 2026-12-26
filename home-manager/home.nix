@@ -108,7 +108,6 @@
     teams-for-linux
     brightnessctl
     swaybg
-    hyprlock
     (pkgs.writeShellScriptBin "greninja-osd" ''
       set -euo pipefail
       case "''${1:-}" in

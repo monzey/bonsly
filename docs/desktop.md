@@ -9,6 +9,12 @@ Hyprland monitor/workspace layouts live in `home-manager/configs/hyprland/hosts/
 `home-manager/modules/hyprland.nix` prepends the selected layout to the shared `hyprland.lua`. Other Hyprland
 files remain symlinked.
 
+On each Hyprland start, after exporting `WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP` to the
+systemd user session, the shared config restarts `xdg-desktop-portal-hyprland` and
+`xdg-desktop-portal`. A compositor restart otherwise leaves the previous portal connected
+to the old session, and the screen share picker stops opening. This does not restart a
+portal that hangs during a session that never restarts Hyprland.
+
 ## Applications and workspaces
 
 Host-specific autostart also lives in those Hyprland host files: `gardevoir` starts Vesktop on
