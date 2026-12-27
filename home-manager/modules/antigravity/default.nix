@@ -40,6 +40,7 @@ let
       trap - EXIT
     fi
 
+    export EDITOR=neovide
     exec "$BINARY_PATH" "$@"
   '';
 in
