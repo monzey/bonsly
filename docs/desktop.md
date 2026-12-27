@@ -64,6 +64,11 @@ live in `openvide/AGENTS.md`.
 `greninja-scene` (`home-manager/scripts/greninja-scene.sh`) sends the active workspace and the
 open Openvide sets to the local `qwen3:4b` server. The picker only keeps ids the script already
 listed: `focus:` plus a set name, or `panel:system`, `panel:spaces`, `panel:launcher`.
+The script runs only the Ollama request through `greninja loading --texte "Génération de la scène" -- curl …`.
+After 200 ms, the shell displays the label at the bottom of the focused output.
+The connection closes as soon as curl exits, before the picker opens. The request keeps
+its 90-second timeout and runs even when the Greninja control socket is unavailable.
+With an older Greninja package, the script runs curl directly.
 
 Hyprland hides special workspaces when switching workspace. The `openvide-shortcuts` window rule
 prevents Openvide's Lazygit/terminal windows from inhibiting compositor shortcuts

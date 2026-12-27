@@ -92,7 +92,13 @@ req=$(jq -nc --arg facts "$facts" '{
   ]
 }')
 
-if ! raw=$(curl -sf --max-time 90 -H 'Content-Type: application/json' --data "$req" http://127.0.0.1:11434/api/chat); then
+# La sortie standard doit contenir uniquement la réponse JSON d’Ollama.
+# Home Manager peut encore utiliser une révision antérieure de Greninja.
+loading=()
+if [[ "$(greninja --help 2>/dev/null)" == *"loading "* ]]; then
+  loading=(greninja loading --texte "Génération de la scène" --)
+fi
+if ! raw=$("${loading[@]}" curl -sf --max-time 90 -H 'Content-Type: application/json' --data "$req" http://127.0.0.1:11434/api/chat); then
   error_plate "Ollama ne répond pas"
   exit 0
 fi
