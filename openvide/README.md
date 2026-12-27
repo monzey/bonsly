@@ -130,8 +130,11 @@ profile; ordinary Lazygit sessions keep their usual startup.
 Each project set has its own lazygit process rooted in its repository or
 worktree. Openvide remembers this association in
 `$XDG_CACHE_HOME/openvide` (default `~/.cache/openvide`).
-If Git has been closed, the shortcut reopens it for that set. Existing sets
-can recover their repository from the working directories of their windows.
+If Git has been closed, the shortcut reopens it for that set.
+If the current entry is missing or invalid, Openvide checks the former
+`$XDG_CACHE_HOME/caelestia/openvide` registry, then the working directories
+of the set's windows. It saves the Git root in the current registry only
+when the repository or worktree identifier matches the set.
 
 Unified is configured in the shared Home Manager Neovim configuration.
 `<leader>gu` opens its diff view from any Neovim session.

@@ -26,19 +26,30 @@ case "$1" in
        {"id":-1341,"name":"dynamic-Vide-workspace","monitor":"DP-2","windows":0}]
       + (if $mapped then [{"id":-1342,"name":"agent-fixture-code","monitor":"DP-2","windows":1}] else [] end)'
     ;;
+  activewindow) echo '{"address":"0xf00"}' ;;
   clients)
     [[ "${OPENVIDE_TEST_NO_CLIENTS:-}" != 1 ]] || exit 1
+    if [[ -n "${OPENVIDE_TEST_TOOL:-}" && -f "$OPENVIDE_TEST_DISPATCH.$OPENVIDE_TEST_TOOL" ]]; then
+      export OPENVIDE_TEST_MAPPED=1
+    fi
     # Worktree sets of the base-selection test count as already running.
     worktrees=$(find "$HOME/wt-fixture.worktrees" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | jq -Rn '[inputs]')
     jq -n --argjson mapped "$(if [[ -f "$OPENVIDE_TEST_AGENT_MAPPED" ]]; then echo true; else echo false; fi)" \
       --argjson editor "$(if [[ -f "$OPENVIDE_TEST_EDITOR_MAPPED" ]]; then echo true; else echo false; fi)" \
       --argjson worktrees "$worktrees" '
       [{"class":"openvide-agent-fixture","workspace":{"name":"fixture-code"},"pid":42}]
+      + (if env.OPENVIDE_TEST_TOOL != null and env.OPENVIDE_TEST_MAPPED == "1" then
+          [{"class":("openvide-" + env.OPENVIDE_TEST_TOOL + "-fixture"),
+            "workspace":{"name":("special:fixture-" + env.OPENVIDE_TEST_TOOL)}}]
+        else [] end)
       + ($worktrees | map({"class":("openvide-agent-wt-fixture-" + .),"workspace":{"name":("wt-fixture-" + . + "-code")},"pid":45}))
       + (if $mapped then [{"class":"openvide-agent-agent-fixture","workspace":{"name":"agent-fixture-code"},"pid":43}] else [] end)
       + (if $editor then [{"class":"neovide","workspace":{"name":"agent-fixture-code"},"address":"0x123","pid":44}] else [] end)'
     ;;
   dispatch)
+    if [[ -n "${OPENVIDE_TEST_TOOL:-}" && "$2" == *"openvide-$OPENVIDE_TEST_TOOL-fixture"* ]]; then
+      touch "$OPENVIDE_TEST_DISPATCH.$OPENVIDE_TEST_TOOL"
+    fi
     printf '%s\n' "$2" >> "$OPENVIDE_TEST_DISPATCH"
     if [[ "$2" == *'name:agent-fixture-code silent'* && "$2" == *'openvide-agent-agent-fixture'* ]]; then
       command=${2#hl.dsp.exec_cmd(}
@@ -73,6 +84,34 @@ bash "$openvide/scripts/openvide.sh" --open-project fixture codex
 [[ ! -s "$temporary/dispatch" ]]
 jq -e --arg directory "$HOME/fixture" '.directory == $directory' \
   "$XDG_CACHE_HOME/openvide/fixture.json" >/dev/null
+
+# An existing set may have only the pre-extraction registry and no usable PID.
+git init -q "$HOME/fixture"
+legacy="$XDG_CACHE_HOME/caelestia/openvide"
+current="$XDG_CACHE_HOME/openvide/fixture.json"
+mkdir -p "$legacy"
+mv "$current" "$legacy/fixture.json"
+for tool in terminal lazygit; do
+  OPENVIDE_TEST_TOOL=$tool LG_CONFIG_FILE="$temporary/config.yml" bash "$openvide/scripts/openvide.sh" --toggle-tool "$tool"
+  jq -e --arg directory "$HOME/fixture" '.directory == $directory' "$current" >/dev/null
+  grep -F -- "--directory $HOME/fixture" "$temporary/dispatch" >/dev/null
+  [[ $(tail -n1 "$temporary/dispatch") == *"fixture-$tool"* ]]
+  : > "$temporary/dispatch"
+  rm "$current"
+done
+
+# A different repository must not be used, even if the cached path exists.
+git init -q "$HOME/other"
+jq -n --arg directory "$HOME/other" '{directory: $directory}' > "$legacy/fixture.json"
+jq -n --arg directory "$HOME/fixture" '{directory: $directory}' > "$current"
+OPENVIDE_TEST_TOOL=terminal bash "$openvide/scripts/openvide.sh" --open-terminal fixture
+rm "$current"
+if OPENVIDE_TEST_TOOL=terminal bash "$openvide/scripts/openvide.sh" --open-terminal fixture; then
+  echo "Accepted a mismatched legacy project" >&2
+  exit 1
+fi
+[[ ! -e "$current" ]]
+: > "$temporary/dispatch"
 
 dispatch=$(< "$temporary/dispatch")
 for mode in --open-project --create-worktree --launch-agent --send-task; do

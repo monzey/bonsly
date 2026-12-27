@@ -115,11 +115,16 @@ resolve_project_directory() {
   local proj="$1"
   shift
   [[ -n "$proj" && "$proj" != */* ]] || return 1
-  local dir="" candidate pid
-  if [[ -f "$project_state_dir/$proj.json" ]]; then
-    candidate=$(jq -r '.directory // empty' "$project_state_dir/$proj.json")
-    dir=$(project_directory "$proj" "$candidate") || dir=""
-  fi
+  local dir="" candidate pid registry
+  # Sets opened before the Caelestia split still have their registry there.
+  # Only import a verified Git root, never the old focus files or locks.
+  for registry in "$project_state_dir" "${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/openvide"; do
+    [[ -f "$registry/$proj.json" ]] || continue
+    candidate=$(jq -er '.directory | strings | select(startswith("/"))' "$registry/$proj.json" 2>/dev/null) || continue
+    if dir=$(project_directory "$proj" "$candidate"); then
+      break
+    fi
+  done
   # Existing sets predate the registry: inspect only processes belonging to
   # this set and accept a repository only when its project identifier matches.
   if [[ -z "$dir" ]]; then
