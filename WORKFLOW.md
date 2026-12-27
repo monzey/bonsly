@@ -86,7 +86,7 @@ même PR.
 
 1. Lis `AGENTS.md` puis uniquement la documentation ciblée correspondant à la zone modifiée
    (`docs/desktop.md`, `docs/gardevoir.md`, `docs/agent-tools.md`, `docs/migration.md`,
-   `desktop/caelestia/openvide/AGENTS.md`, `home-manager/configs/gh-dash/README.md`,
+   `openvide/AGENTS.md`, `home-manager/configs/gh-dash/README.md`,
    `home-manager/configs/nvim/README.md`).
 2. **Copie isolée Meloetta** : tu travailles déjà dans la copie dédiée au ticket. N’utilise
    pas le skill `openvide`, n’appelle pas `openvide`, ne crée pas et ne bascule pas de
@@ -104,8 +104,7 @@ même PR.
      `home-manager/configs/openvpn/conf.ovpn`, `.env`, jetons).
    - Laisse `animate/`, `wall.png`, `recdsk` et `home-manager/configs/cursor/`
      intacts sauf demande explicite du ticket.
-   - Dans `desktop/caelestia/`, préserve la licence et l’historique subtree ; ne modifie pas
-     les fichiers `.lock` à la main et évite toute mise à jour d’entrée Nix sans rapport.
+   - Ne modifie pas les fichiers `.lock` à la main et évite toute mise à jour d’entrée Nix sans rapport.
 6. **Fichiers suivis par Git** : indexe tout nouveau fichier avec `git add` avant une
    évaluation ou un build Nix (les flakes n’incluent pas les fichiers non suivis).
 
@@ -125,7 +124,7 @@ de ce périmètre.
   4. Relis le diff complet avant de lancer les vérifications.
 - **Spec Kit (optionnel)** : n’exécute le cycle `.agents/skills/speckit-*` que si le ticket le
   demande explicitement ou pour un chantier structurel multi-composants (par exemple une
-  évolution majeure d’Openvide ou de Caelestia). Dans Bonsly, la création de dossier utilise
+  évolution majeure d’Openvide). Dans Bonsly, la création de dossier utilise
   `.specify/scripts/bash/create-new-feature.sh --json --short-name "<slug>" "<description>"`
   (pas d’option `--issue`).
 
@@ -141,7 +140,7 @@ Exécute les vérifications adaptées à la zone modifiée dans l’environnemen
 # Scripts shell, tests Python gh-dash / hyprland et layout Openvide
 ./scripts/check.sh --scripts
 
-# Tests Rust Openvide (si desktop/caelestia/openvide/codex/ est touché)
+# Tests Rust Openvide (si openvide/codex/ est touché)
 ./scripts/check.sh --rust
 
 # Évaluation des flakes NixOS et Home Manager sans activation ni clé SSH privée

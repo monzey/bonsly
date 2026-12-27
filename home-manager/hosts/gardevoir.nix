@@ -3,7 +3,6 @@
 {
   imports = [ ../home.nix ];
   bonsly.host = "gardevoir";
-  bonsly.shell = "greninja";
   dconf.settings."org/gnome/desktop/interface".enable-animations = true;
   home.packages = [
     pkgs.appimage-run
@@ -33,20 +32,4 @@
       RestartSec = "15s";
     };
   };
-
-  xdg.configFile."caelestia/home-manager/shell.json".source = lib.mkForce (
-    pkgs.writeText "caelestia-gardevoir-shell.json" (builtins.toJSON (
-      lib.recursiveUpdate
-        (builtins.fromJSON (builtins.readFile ../configs/caelestia/shell.json))
-        {
-          general.idle = {
-            lockBeforeSleep = false;
-            timeouts = [
-              { timeout = 300; idleAction = "dpms off"; returnAction = "dpms on"; }
-              { timeout = 600; idleAction = [ "suspendThenHibernate" ]; }
-            ];
-          };
-        }
-    ))
-  );
 }

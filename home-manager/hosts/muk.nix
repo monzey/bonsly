@@ -3,21 +3,7 @@
 {
   imports = [ ../home.nix ];
   bonsly.host = "muk";
-  bonsly.shell = "greninja";
   home.packages = [ pkgs.snyk ];
-
-  xdg.configFile."caelestia/home-manager/shell.json".source = lib.mkForce (
-    pkgs.writeText "caelestia-muk-shell.json" (builtins.toJSON (
-      lib.recursiveUpdate
-        (builtins.fromJSON (builtins.readFile ../configs/caelestia/shell.json))
-        {
-          general.idle.timeouts = [
-            { timeout = 180; idleAction = "lock"; }
-            { timeout = 300; idleAction = "dpms off"; returnAction = "dpms on"; }
-          ];
-        }
-    ))
-  );
 
   home.file.".config/gh-dash/config.yml" = {
     source = ../configs/gh-dash/config.yml;

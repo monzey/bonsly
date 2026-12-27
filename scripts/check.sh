@@ -18,7 +18,7 @@ Usage: ./scripts/check.sh [--scripts] [--rust] [--nix] [--stub-meloetta] [--serv
 
 Options:
   --scripts         Run Python unit tests, shell syntax checks, and Openvide layout tests
-  --rust            Run Openvide Rust tests (desktop/caelestia/openvide/codex)
+  --rust            Run Openvide Rust tests (openvide/codex)
   --nix             Evaluate the NixOS and Home Manager configurations with test data for registeel
   --stub-meloetta   Override private inputs (meloetta, bonsly-private) with stubs during --nix
   --stub-private    Override the private bonsly-private input with nixos/tests/private-stub during --nix
@@ -74,8 +74,8 @@ if $run_scripts; then
   echo "==> Shell syntax checks"
   bash -n setup \
     scripts/check.sh \
-    desktop/caelestia/openvide/scripts/openvide.sh \
-    desktop/caelestia/openvide/scripts/agent-menu.sh \
+    openvide/scripts/openvide.sh \
+    openvide/scripts/agent-menu.sh \
     home-manager/configs/hyprland/scripts/gh-dash-set.sh \
     home-manager/scripts/install-registeel.sh
 
@@ -89,12 +89,12 @@ if $run_scripts; then
   bash home-manager/scripts/test-install-registeel.sh
 
   echo "==> Openvide layout tests"
-  bash desktop/caelestia/openvide/tests/layout.sh
+  bash openvide/tests/layout.sh
 fi
 
 if $run_rust; then
   echo "==> Openvide Rust tests"
-  cargo test --locked --manifest-path desktop/caelestia/openvide/codex/Cargo.toml
+  cargo test --locked --manifest-path openvide/codex/Cargo.toml
 fi
 
 if $run_nix; then

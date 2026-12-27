@@ -6,7 +6,7 @@ Keep this file focused on repository-wide workflow, entry points and safeguards.
 Update it when those change. Put tool behavior, host details and implementation notes in the
 relevant documentation linked below; update that documentation when its subject changes.
 
-NixOS + Home Manager dotfiles with a customised Caelestia shell. User: `monzey`;
+NixOS + Home Manager dotfiles with the Greninja Wayland shell and Openvide. User: `monzey`;
 hosts: `muk` (development, Intel) and `gardevoir` (home, AMD/NVIDIA).
 
 ## Repo map
@@ -15,7 +15,7 @@ hosts: `muk` (development, Intel) and `gardevoir` (home, AMD/NVIDIA).
 flake.nix             Unified root flake (NixOS + Home Manager + checks)
 nixos/                System configuration: configuration.nix + hosts/<host>/default.nix
 home-manager/         User configuration: home.nix + hosts/<host>.nix, modules/, configs/, scripts/
-desktop/caelestia/    Local shell flake and full-history Git subtree
+openvide/             Project sets, Git worktrees, patched Lazygit, and AI agent handoff
 scripts/check.sh      Isolated verification runner (scripts, Rust, Nix eval, server and Meloetta VMs)
 devenv.nix            Isolated development and verification toolchain shell
 WORKFLOW.md           Meloetta multi-workflow definition (tracker: GitHub Project monzey#1 -> monzey/bonsly)
@@ -50,15 +50,12 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit global caveman skills | `home-manager/modules/caveman/default.nix` |
 | Edit shared Ponytail skill (muk + gardevoir) | `home-manager/modules/ponytail/default.nix` |
 | Edit shared Smeargle CLI & mockup skill (muk + gardevoir) | Flake input `smeargle` in `flake.nix`, imported via `inputs.smeargle.homeModules.default` in `home-manager/home.nix` |
-| Edit Greninja Wayland shell (toggle via `bonsly.shell`) | Flake input `greninja` in `flake.nix`, imported via `inputs.greninja.homeModules.default` in `home-manager/home.nix`; `bonsly.shell` in `home-manager/modules/hyprland.nix` and `home-manager/hosts/<host>.nix` |
+| Edit Greninja Wayland shell | Flake input `greninja` in `flake.nix`, imported via `inputs.greninja.homeModules.default` in `home-manager/home.nix` |
 | Edit local shared agent skills | `home-manager/configs/skills/` + `home-manager/modules/local-skills/default.nix` |
 | Edit Antigravity CLI config | `home-manager/configs/antigravity/` + `home-manager/modules/antigravity/default.nix` |
-| Edit Caelestia shell behaviour | `desktop/caelestia/` (see its `README.md`) |
-| Edit dynamic workspace creation or application launch | `desktop/caelestia/modules/launcher/` and `modules/Shortcuts.qml` in the shell; see `docs/desktop.md` |
-| Edit Openvide sets, worktrees, picker or agent handoff | `desktop/caelestia/openvide/AGENTS.md` |
-| Update shared Lazygit (terminal + Openvide) | `desktop/caelestia/nix/lazygit.nix` (version/source) + `desktop/caelestia/openvide/nix/patches/lazygit-context.patch` |
-| Edit Caelestia Shell config | `home-manager/configs/caelestia/shell.json` + `shell-tokens.json` |
-| Edit icon theme | `home-manager/home.nix` (`gtk.iconTheme` + Caelestia service environment) |
+| Edit Openvide sets, worktrees, picker or agent handoff | `openvide/AGENTS.md` |
+| Update shared Lazygit (terminal + Openvide) | `openvide/nix/lazygit.nix` (version/source) + `openvide/nix/patches/lazygit-context.patch` |
+| Edit icon theme | `home-manager/home.nix` (`gtk.iconTheme`) |
 | Edit opencode Neovim plugin | `home-manager/configs/opencode/plugins/nvim.ts` |
 | Edit bar (waybar) | `home-manager/configs/waybar/config` + `style.css` |
 | Edit widgets (eww) | `home-manager/configs/eww/eww.yuck` + `eww.scss` |
@@ -92,7 +89,7 @@ Bonsly root unless stated otherwise.
 - [gh-dash](home-manager/configs/gh-dash/README.md): shortcuts, repository paths and checks.
 - [Neovim](home-manager/configs/nvim/README.md): Unified.nvim configuration and Openvide startup.
 - [Initial migration](docs/migration.md): installations predating host-specific outputs.
-- [Openvide instructions](desktop/caelestia/openvide/AGENTS.md): sets, worktrees and agent delivery.
+- [Openvide instructions](openvide/AGENTS.md): sets, worktrees and agent delivery.
 
 ## Build and activation
 
@@ -147,28 +144,20 @@ Identify the actual machine before selecting a host output; see the migration no
 - Spec Kit uses `.agents/skills/speckit-*/` and `specs/`. Commit shared tooling, manifests,
   configuration and feature artifacts; respect `.specify/.gitignore` for local state.
 - Root `flake.nix` unifies NixOS (`nixosConfigurations.{muk,gardevoir,registeel}`, with Home Manager integrated as a NixOS module on `muk` and `gardevoir` so `comin` deploys both) and standalone Home Manager (`homeConfigurations.monzey@{muk,gardevoir}` for fast `update -h` iterations without `sudo`).
-- The `shell` input is `path:./desktop/caelestia` (Nix >= 2.26). Build shell edits with
-  `update -h`; no separate Shell push or lock revision bump is needed. Add new files to Git before building.
-- Caelestia is a full-history subtree. From a clean Bonsly root, merge upstream with
-  `git subtree pull --prefix=desktop/caelestia https://github.com/caelestia-dots/shell.git main`;
-  review conflicts/dependencies and build Home Manager afterward. Keep the license and subtree history.
-- Shell dependencies are pinned in `flake.lock`; the subtree lock is for standalone
-  development. Update lockfiles with Nix commands, not by hand; avoid unrelated input updates.
+- Update `flake.lock` with Nix commands, not by hand; avoid unrelated input updates.
 - `.github/workflows/flake-update.yml` runs every Monday at 06:00 UTC and on `workflow_dispatch`.
   It updates only `nixpkgs`, `nixos-unstable`, `neovim-nightly-overlay`, `home-manager`, `mcp-hub`,
   `sops-nix` and `comin` in the root `flake.lock`.
-  It leaves `meloetta`, `bonsly-private`, the pins `gh-nixpkgs` and `shell-nixpkgs`, and the path
-  inputs `shell` and `agentGuidance` unchanged, and it fails before opening a pull request if one
-  of those nodes changes revision, URL or path. The pull request targets `master` on branch
-  `chore/flake-lock-update`. A repository secret `FLAKE_UPDATE_TOKEN` (fine-grained PAT or GitHub
+  It leaves `meloetta`, `bonsly-private`, the pin `gh-nixpkgs`, and the path input `agentGuidance`
+  unchanged, and it fails before opening a pull request if one of those nodes changes revision, URL
+  or path. The pull request targets `master` on branch `chore/flake-lock-update`. A repository secret `FLAKE_UPDATE_TOKEN` (fine-grained PAT or GitHub
   App token with contents and pull requests write) lets that pull request start `ci.yml`. With the
   default `GITHUB_TOKEN`, the repository setting “Allow GitHub Actions to create and approve pull
   requests” must be enabled, and GitHub still does not run workflows for the generated pull request;
   close and reopen it once to start `ci.yml`. Once merged, `comin` deploys automatically (`switch` on
   `registeel`, `boot` on `gardevoir` and `muk`); `update -h` / `update -s` remain available for
   immediate local activation.
-- Edit tracked configuration in `configs/`. Home Manager links most files and merges the Caelestia
-  JSON settings into writable files as described in [Desktop](docs/desktop.md#caelestia-configuration).
+- Edit tracked configuration in `home-manager/configs/`.
 - Scripts use `pkgs.writeShellScriptBin` in `home-manager/scripts/`, exported through `home.nix`.
 - Git uses `~/.config/git/hooks`; `commit-msg` removes all `Co-authored-by` trailers.
 
@@ -191,7 +180,7 @@ Identify the actual machine before selecting a host output; see the migration no
 - Copilot's npm prefix is separate from `~/.copilot`; do not export it as `COPILOT_HOME`.
 - Firefox uses profile `default`. Keep remote commands enabled in Hyprland autostart (no
   `--no-remote`) and use the same profile for desktop URL handlers.
-- Lazygit is shared by Home Manager and Openvide through `desktop/caelestia/nix/lazygit.nix`.
+- Lazygit is shared by Home Manager and Openvide through `openvide/nix/lazygit.nix`.
   Update its version/source hash and check the Openvide patch; no flake input update is required.
 
 ## Generated and unrelated files

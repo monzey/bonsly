@@ -52,10 +52,7 @@ with `journalctl -u systemd-oomd` and `journalctl -k -g 'Out of memory'`.
 
 ## Locking
 
-gardevoir disables automatic locking (idle and before sleep) through host-specific Caelestia
-settings in `home-manager/hosts/gardevoir.nix`; manual locking (`greninja lock` via
-`ext-session-lock-v1` and PAM service `greninja-lock` when `bonsly.shell = "greninja"`) and other
-idle actions remain available.
+Manual locking uses `greninja lock` (`ext-session-lock-v1` and PAM service `greninja-lock`).
 
 ## Games
 

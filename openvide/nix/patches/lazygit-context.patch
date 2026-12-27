@@ -1,0 +1,101 @@
+--- a/pkg/gui/presentation/remotes.go
++++ b/pkg/gui/presentation/remotes.go
+@@ -1,6 +1,8 @@
+ package presentation
+ 
+ import (
++	"os"
++	"strings"
+ 	"time"
+ 
+ 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+@@ -51,5 +53,8 @@
+ 		descriptionStr += " " + style.FgCyan.Sprint(itemOperationStr+" "+Loader(time.Now(), userConfig.Gui.Spinner))
+ 	}
+ 	res = append(res, textStyle.Sprint(r.Name), descriptionStr)
++	if os.Getenv("OPENVIDE_GIT_OVERVIEW") == "1" && len(r.Urls) > 0 {
++		res = append(res, textStyle.Sprint(strings.Join(r.Urls, " | ")))
++	}
+ 	return res
+ }
+--- a/pkg/gui/presentation/worktrees.go
++++ b/pkg/gui/presentation/worktrees.go
+@@ -1,6 +1,8 @@
+ package presentation
+ 
+ import (
++	"os"
++
+ 	"github.com/jesseduffield/lazygit/pkg/commands/models"
+ 	"github.com/jesseduffield/lazygit/pkg/gui/presentation/icons"
+ 	"github.com/jesseduffield/lazygit/pkg/gui/style"
+@@ -53,6 +55,9 @@
+ 			tr.HeadDetachedAt, map[string]string{"hash": utils.ShortHash(worktree.Head)}))
+ 	}
+ 	res = append(res, branch+mainWorktreeLabel(tr, worktree))
++	if os.Getenv("OPENVIDE_GIT_OVERVIEW") == "1" {
++		res = append(res, style.FgBlue.Sprint(worktree.Path))
++	}
+ 	return res
+ }
+ 
+--- a/pkg/gui/presentation/commits.go
++++ b/pkg/gui/presentation/commits.go
+@@ -2,6 +2,7 @@
+ 
+ import (
+ 	"fmt"
++	"os"
+ 	"strings"
+ 	"time"
+ 
+@@ -64,6 +65,8 @@
+ ) [][]string {
+ 	mutex.Lock()
+ 	defer mutex.Unlock()
++
++	fullDescription = fullDescription || os.Getenv("OPENVIDE_GIT_OVERVIEW") == "1"
+ 
+ 	if len(commits) == 0 {
+ 		return nil
+--- /dev/null
++++ b/pkg/gui/presentation/openvide_test.go
+@@ -0,0 +1,38 @@
++package presentation
++
++import (
++	"strings"
++	"testing"
++
++	"github.com/gookit/color"
++	"github.com/jesseduffield/lazygit/pkg/commands/models"
++	"github.com/jesseduffield/lazygit/pkg/config"
++	"github.com/jesseduffield/lazygit/pkg/gui/types"
++	"github.com/jesseduffield/lazygit/pkg/i18n"
++	"github.com/stretchr/testify/assert"
++	"github.com/xo/terminfo"
++)
++
++func TestOpenvideRepositoryContext(t *testing.T) {
++	oldColorLevel := color.ForceSetColorLevel(terminfo.ColorLevelNone)
++	defer color.ForceSetColorLevel(oldColorLevel)
++
++	tr := &i18n.TranslationSet{}
++	worktree := &models.Worktree{Name: "feature", Branch: "feature", Path: "/repo/feature"}
++	remote := &models.Remote{Name: "origin", Urls: []string{"git@example.com:repo.git", "https://example.com/repo"}}
++	userConfig := config.GetDefaultConfig()
++
++	t.Setenv("OPENVIDE_GIT_OVERVIEW", "")
++	normalWorktree := GetWorktreeDisplayString(tr, worktree)
++	normalRemote := getRemoteDisplayStrings(remote, false, types.ItemOperationNone, tr, userConfig)
++	assert.NotContains(t, normalWorktree, worktree.Path)
++	assert.NotContains(t, normalRemote, strings.Join(remote.Urls, " | "))
++
++	t.Setenv("OPENVIDE_GIT_OVERVIEW", "1")
++	assert.Equal(t, append(normalWorktree, worktree.Path), GetWorktreeDisplayString(tr, worktree))
++	assert.Equal(t, append(normalRemote, strings.Join(remote.Urls, " | ")),
++		getRemoteDisplayStrings(remote, false, types.ItemOperationNone, tr, userConfig))
++
++	remote.Urls = nil
++	assert.Equal(t, normalRemote, getRemoteDisplayStrings(remote, false, types.ItemOperationNone, tr, userConfig))
++}

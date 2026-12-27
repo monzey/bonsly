@@ -5,7 +5,7 @@
 <h1 align="center">Bonsly</h1>
 
 <p align="center">
-  Declarative multi-host <strong>NixOS</strong> &amp; <strong>Home Manager</strong> configuration — workstations, customised Caelestia desktop shell, and VPS.
+  Declarative multi-host <strong>NixOS</strong> &amp; <strong>Home Manager</strong> configuration — workstations, Greninja Wayland shell, Openvide, and VPS.
 </p>
 
 <p align="center">
@@ -16,14 +16,14 @@
 
 | Host | Role | Stack |
 | --- | --- | --- |
-| `muk` | Development workstation (Intel) | NixOS, Home Manager, Hyprland, Caelestia |
-| `gardevoir` | Personal workstation (AMD & NVIDIA) | NixOS, Home Manager, Hyprland, Caelestia |
+| `muk` | Development workstation (Intel) | NixOS, Home Manager, Hyprland, Greninja |
+| `gardevoir` | Personal workstation (AMD & NVIDIA) | NixOS, Home Manager, Hyprland, Greninja |
 | `registeel` | VPS server | NixOS server baseline, Tailscale, Meloetta |
 
 ## Highlights
 
 - **Declarative & reproducible** — Full system (`nixos/`) and user (`home-manager/`) configurations managed as Nix flakes.
-- **Customised Caelestia desktop shell** — Lives in `desktop/caelestia/` as a local flake and full-history Git subtree, including **Openvide** for project sets, Git worktrees, and AI agent handoff.
+- **Greninja & Openvide** — Greninja Wayland shell flake (`inputs.greninja`) paired with **Openvide** (`openvide/`) for project sets, Git worktrees, and AI agent handoff.
 - **Automated verification** — Isolated checks via `./scripts/check.sh` and `devenv.nix` covering scripts, Rust tooling, Nix evaluation, and NixOS VM tests.
 - **Clean separation of private config** — Work-specific overrides live in a separate private flake (`bonsly-private`), stubbed in CI.
 
@@ -33,7 +33,7 @@
 flake.nix             Unified root flake (NixOS, Home Manager, and checks)
 nixos/                System config, shared modules, host profiles (muk, gardevoir, registeel), VM tests
 home-manager/         User config, host profiles, modules, scripts, and app configs
-desktop/caelestia/    Customised Caelestia shell (local flake + Git subtree) and Openvide
+openvide/             Project sets, Git worktrees, patched Lazygit, and AI agent handoff
 scripts/              Verification runner (check.sh)
 docs/                 Host, desktop, server, and agent tooling documentation
 ```
@@ -71,23 +71,7 @@ update -v      # Deploy registeel from gardevoir or muk (build, test, fresh SSH,
 ./scripts/check.sh --scripts --rust --nix --stub-meloetta
 ```
 
-## Caelestia desktop shell
-
-The customised shell lives in `desktop/caelestia/`, imported with its complete Git history using `git subtree`. Edit its QML, Openvide scripts, and Nix package directly there — Home Manager consumes that local flake directly, with no separate shell repository to publish.
-
-```bash
-update -h
-```
-
-New files must be staged in Git before building. Runtime settings live in `home-manager/configs/caelestia/`; Hyprland bindings live in `home-manager/configs/hyprland/`.
-
-To merge upstream updates from a clean working tree at the repository root:
-
-```bash
-git subtree pull --prefix=desktop/caelestia https://github.com/caelestia-dots/shell.git main
-```
-
-Resolve any conflicts with local customisations, review dependency changes, and build Home Manager before activating. Updating upstream sources does not automatically update the dependencies pinned in `flake.lock`.
+New files must be staged in Git before building. Hyprland bindings live in `home-manager/configs/hyprland/`.
 
 ## Documentation
 

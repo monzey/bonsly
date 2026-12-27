@@ -46,8 +46,6 @@ jobs:
               "meloetta",
               "bonsly-private",
               "gh-nixpkgs",
-              "shell-nixpkgs",
-              "shell",
               "agentGuidance",
           ]
           snapshot = {}

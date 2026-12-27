@@ -9,8 +9,7 @@
 
 local terminal = "kitty"
 local fileManager = "nnn"
-local useGreninja = (bonslyShell == "greninja")
-local menu = useGreninja and "greninja launcher" or "caelestia-ipc drawers toggle launcher"
+local menu = "greninja launcher"
 
 -------------------
 ---- AUTOSTART ----
@@ -19,13 +18,7 @@ local menu = useGreninja and "greninja launcher" or "caelestia-ipc drawers toggl
 hl.on("hyprland.start", function()
 	hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
 	hl.exec_cmd("systemctl --user restart xdg-desktop-portal-hyprland.service xdg-desktop-portal.service")
-	if useGreninja then
-		hl.exec_cmd("systemctl --user stop caelestia-shell.service")
-		hl.exec_cmd("systemctl --user restart greninja-wallpaper.service greninja.service")
-	else
-		hl.exec_cmd("systemctl --user stop greninja.service greninja-wallpaper.service")
-		hl.exec_cmd("systemctl --user restart caelestia-shell.service")
-	end
+	hl.exec_cmd("systemctl --user restart greninja-wallpaper.service greninja.service")
 	hl.exec_cmd("hyprctl setcursor Bibata 24")
 	hl.exec_cmd("watch-dev-sets")
 	hl.exec_cmd("[workspace 1 silent] firefox -P default")
@@ -167,13 +160,11 @@ local mainMod = "SUPER"
 local hostBindings = hostBindings or {}
 
 -- Neovide / project workflow
-hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd(useGreninja and "greninja-openvide open" or "caelestia-ipc openvide open"))
-hl.bind(mainMod .. " + N", hl.dsp.exec_cmd(useGreninja and "openvide --toggle-tool editor" or "caelestia-ipc openvide editor"))
-hl.bind(mainMod .. " + G", hl.dsp.exec_cmd(useGreninja and "openvide --toggle-tool git" or "caelestia-ipc openvide git"))
-hl.bind(mainMod .. " + X", hl.dsp.exec_cmd(useGreninja and "openvide --toggle-tool terminal" or "caelestia-ipc openvide terminal"))
-if useGreninja then
-	hl.bind(mainMod .. " + CTRL + O", hl.dsp.exec_cmd("greninja-openvide switch"))
-end
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.exec_cmd("greninja-openvide open"))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("openvide --toggle-tool editor"))
+hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("openvide --toggle-tool lazygit"))
+hl.bind(mainMod .. " + X", hl.dsp.exec_cmd("openvide --toggle-tool terminal"))
+hl.bind(mainMod .. " + CTRL + O", hl.dsp.exec_cmd("greninja-openvide switch"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("update-with-notifications"))
 
 -- Basic
@@ -184,13 +175,11 @@ hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu))
-hl.bind(mainMod .. " + SHIFT + SPACE", hl.dsp.exec_cmd(useGreninja and "greninja-workspace-create" or "caelestia-ipc workspaces create"))
+hl.bind(mainMod .. " + SHIFT + SPACE", hl.dsp.exec_cmd("greninja-workspace-create"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
-hl.bind(mainMod .. " + SHIFT + BACKSPACE", hl.dsp.exec_cmd(useGreninja and "greninja lock" or "caelestia-ipc lock lock"))
+hl.bind(mainMod .. " + SHIFT + BACKSPACE", hl.dsp.exec_cmd("greninja lock"))
 hl.bind(mainMod .. " + S", hl.dsp.exec_cmd("hyprshot -m region --clipboard-only"))
-if useGreninja then
-	hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("greninja system"))
-end
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("greninja system"))
 
 -- Move focus (azerty-friendly: J=left M=right L=up K=down)
 hl.bind(mainMod .. " + J", hl.dsp.focus({ direction = "left" }))
@@ -236,17 +225,17 @@ hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 -- Volume / brightness (repeating + locked)
 hl.bind(
 	"XF86AudioRaiseVolume",
-	hl.dsp.exec_cmd(useGreninja and "greninja-osd vol-up" or "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),
+	hl.dsp.exec_cmd("greninja-osd vol-up"),
 	{ locked = true, repeating = true }
 )
 hl.bind(
 	"XF86AudioLowerVolume",
-	hl.dsp.exec_cmd(useGreninja and "greninja-osd vol-down" or "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),
+	hl.dsp.exec_cmd("greninja-osd vol-down"),
 	{ locked = true, repeating = true }
 )
 hl.bind(
 	"XF86AudioMute",
-	hl.dsp.exec_cmd(useGreninja and "greninja-osd vol-mute" or "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
+	hl.dsp.exec_cmd("greninja-osd vol-mute"),
 	{ locked = true, repeating = true }
 )
 hl.bind(
@@ -256,12 +245,12 @@ hl.bind(
 )
 hl.bind(
 	"XF86MonBrightnessUp",
-	hl.dsp.exec_cmd(useGreninja and "greninja-osd bright-up" or "brightnessctl s 10%+"),
+	hl.dsp.exec_cmd("greninja-osd bright-up"),
 	{ locked = true, repeating = true }
 )
 hl.bind(
 	"XF86MonBrightnessDown",
-	hl.dsp.exec_cmd(useGreninja and "greninja-osd bright-down" or "brightnessctl s 10%-"),
+	hl.dsp.exec_cmd("greninja-osd bright-down"),
 	{ locked = true, repeating = true }
 )
 
@@ -272,9 +261,7 @@ hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tru
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
 -- Custom
-hl.bind("SUPER + TAB", hl.dsp.exec_cmd(useGreninja and "greninja spaces" or "qs ipc -c overview call overview toggle"))
-hl.bind(mainMod .. " + CTRL + SPACE", hl.dsp.exec_cmd("caelestia-ipc workspaces switchWorkspace"))
-hl.bind(mainMod .. " + CTRL + O", hl.dsp.exec_cmd("caelestia-ipc openvide switchSet"))
+hl.bind("SUPER + TAB", hl.dsp.exec_cmd("greninja spaces"))
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----

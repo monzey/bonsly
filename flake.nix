@@ -28,12 +28,6 @@
       url = "github:nlewo/comin";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # The shell's pinned Quickshell 0.3.0 does not build with Qt 6.12.
-    shell-nixpkgs.url = "github:nixos/nixpkgs/b51242d7d43689db2f3be91bd05d5b24fbb469c4";
-    shell = {
-      url = "path:./desktop/caelestia";
-      inputs.nixpkgs.follows = "shell-nixpkgs";
-    };
     agentGuidance = {
       url = "path:./nixos/modules/agents";
       flake = false;

@@ -1,5 +1,26 @@
 { config, inputs, lib, pkgs, system, unstablePkgs, ... }:
 
+let
+  lazygitPatched = pkgs.callPackage ../openvide/nix/lazygit.nix {};
+  openvidePkg = (pkgs.callPackage ../openvide/nix { lazygit = lazygitPatched; }).package;
+  unifiedNvim = pkgs.vimUtils.buildVimPlugin {
+    pname = "unified.nvim";
+    version = "2026-11-03";
+    patches = [ ./configs/nvim/patches/unified-no-external-diff.patch ];
+    src = pkgs.fetchFromGitHub {
+      owner = "axkirillov";
+      repo = "unified.nvim";
+      rev = "dae76cbdc227da8ca30472d27a37d33a2a1e62ce";
+      hash = "sha256-39soctr2oPbtZzH8IAsoymZJSDsRPrkJDHj3gxVJSO0=";
+    };
+  };
+  nvimPlugins = pkgs.runCommand "nvim-plugins" {} ''
+    mkdir -p "$out"
+    ln -s ${unifiedNvim} "$out/unified.nvim"
+    ln -s ${pkgs.vimPlugins.diffview-nvim} "$out/diffview.nvim"
+    ln -s ${pkgs.vimPlugins.plenary-nvim} "$out/plenary.nvim"
+  '';
+in
 {
   imports = [
     ./modules/zsh.nix
@@ -152,6 +173,17 @@
     '')
     (pkgs.writeShellScriptBin "greninja-openvide" ''
       set -euo pipefail
+      get_proj() {
+        local dir="$1"
+        if [[ "$dir" == *".worktrees/"* ]]; then
+          local branch repo_name
+          branch="$(basename "$dir")"
+          repo_name="$(basename "$(dirname "$dir")" | sed 's/\.worktrees$//')"
+          printf '%s\n' "$repo_name-$branch"
+        else
+          basename "$dir"
+        fi
+      }
       pick() {
         local res
         res="$(greninja picker --spec "$1")"
@@ -253,11 +285,27 @@
             [[ -n "$wt_name" ]] || exit 0
             agent="$(pick_agent)"
             [[ -n "$agent" ]] || exit 0
-            exec openvide --create-worktree "$repo" "$wt_name" "$wt_name" "$branch" "$agent"
+            if [[ "$branch" == "__new_branch__" ]]; then
+              openvide --create-worktree "$repo" "$wt_name" "$wt_name" "$agent"
+            else
+              openvide --create-worktree "$repo" "$wt_name" "$wt_name" "$agent" "$branch"
+            fi
+            repo_path="$HOME/$repo"
+            repo_parent="$(dirname "$repo_path")"
+            repo_name="$(basename "$repo_path")"
+            if [[ "$repo_parent" == *".worktrees" ]]; then
+              wt_dir="$repo_parent"
+            else
+              wt_dir="$repo_parent/$repo_name.worktrees"
+            fi
+            proj="$(get_proj "$wt_dir/$wt_name")"
+            exec openvide --switch-set "$proj"
           else
             agent="$(pick_agent)"
             [[ -n "$agent" ]] || exit 0
-            exec openvide --open-project "$sel" "$agent"
+            openvide --open-project "$sel" "$agent"
+            proj="$(get_proj "$(realpath "$HOME/$sel")")"
+            exec openvide --switch-set "$proj"
           fi
           ;;
         *)
@@ -272,8 +320,8 @@
     chromium
     unstablePkgs.firefox
     acpi
-    inputs.shell.packages.${system}.lazygit
-    (lib.hiPrio inputs.shell.packages.${system}.openvide)
+    lazygitPatched
+    (lib.hiPrio openvidePkg)
     gnumake
     delta
     nerd-fonts.victor-mono
@@ -302,7 +350,6 @@
     ffmpeg
     waybar
     inputs.mcp-hub.packages."${system}".default
-    inputs.shell.packages."${system}".with-cli
     deno
     just
     difftastic
@@ -332,7 +379,6 @@
     unstablePkgs.vscode
     unstablePkgs.neovim
     unstablePkgs.microsoft-edge
-    unstablePkgs.quickshell
     unstablePkgs.qt6.qtwayland
     (import ./cleanup.nix { inherit pkgs; })
   ] ++ lib.optionals (config.bonsly.host == "gardevoir") [
@@ -350,7 +396,7 @@
     # ".config/mako" = { source = ./configs/mako; recursive = true; };
     ".config/rofi" = { source = ./configs/rofi; recursive = true; };
     ".config/nvim" = { source = ./configs/nvim; recursive = true; };
-    ".local/share/nvim/nix-plugins".source = "${inputs.shell.packages.${system}.with-cli}/share/caelestia-shell/assets/nvim-plugins";
+    ".local/share/nvim/nix-plugins".source = nvimPlugins;
     ".config/swayimg" = { source = ./configs/swayimg; recursive = true; };
     ".config/neovide" = { source = ./configs/neovide; recursive = true; };
     ".config/openvpn" = { source = ./configs/openvpn; recursive = true; };
@@ -368,20 +414,6 @@
 
     ".local/share/icons/Bibata" = { source = ./configs/cursor; recursive = true; };
   };
-
-  xdg.configFile."caelestia/home-manager/shell.json".source = ./configs/caelestia/shell.json;
-  xdg.configFile."caelestia/home-manager/shell-tokens.json".source = ./configs/caelestia/shell-tokens.json;
-
-  home.activation.caelestiaMutableSettings = lib.hm.dag.entryBetween [ "reloadSystemd" ] [ "linkGeneration" ] (
-    lib.concatMapStringsSep "\n" (name: lib.hm.generators.mkImpureConfigMerger {
-      inherit pkgs;
-      format = "json";
-      empty = "{}";
-      jqOperation = "$dynamic * $static";
-      path = "${config.xdg.configHome}/caelestia/${name}";
-      staticSettings = config.xdg.configFile."caelestia/home-manager/${name}".source;
-    }) [ "shell.json" "shell-tokens.json" ]
-  );
 
   # Home Manager can also manage your environment variables through
   # 'home.sessionVariables'. These will be explicitly sourced when using a
@@ -402,26 +434,7 @@
 
   home.sessionPath = [ "$HOME/.local/bin" ];
 
-  systemd.user.services.caelestia-shell = lib.mkIf (config.bonsly.shell == "caelestia") {
-    Unit = {
-      Description = "Caelestia Shell";
-      After = [ "graphical-session.target" ];
-    };
-
-    Service = {
-      Type = "exec";
-      ExecStart = "${inputs.shell.packages."${system}".with-cli}/bin/caelestia-shell";
-      Restart = "on-failure";
-      RestartSec = "5s";
-      TimeoutStopSec = "5s";
-      Environment = [
-        "QT_QPA_PLATFORM=wayland"
-        "QT_QPA_PLATFORMTHEME=gtk3"
-      ];
-    };
-  };
-
-  systemd.user.services.greninja = lib.mkIf (config.bonsly.shell == "greninja") {
+  systemd.user.services.greninja = {
     Unit = {
       Description = "Greninja Wayland Shell";
       After = [ "graphical-session.target" ];
@@ -436,7 +449,7 @@
     };
   };
 
-  systemd.user.services.greninja-wallpaper = lib.mkIf (config.bonsly.shell == "greninja") {
+  systemd.user.services.greninja-wallpaper = {
     Unit = {
       Description = "Greninja Wallpaper (swaybg)";
       After = [ "graphical-session.target" ];
@@ -453,11 +466,6 @@
   # Refresh user caches after profile fonts and fontconfig files have changed.
   home.activation.refreshFontCache = config.lib.dag.entryAfter ["installPackages" "linkGeneration"] ''
     run ${pkgs.fontconfig}/bin/fc-cache -f
-  '';
-
-  home.activation.caelestiaWallpaper = config.lib.dag.entryAfter ["writeBoundary"] ''
-    mkdir -p "$HOME/.local/state/caelestia/wallpaper"
-    printf '%s' "$HOME/monzey/bonsly/wall.png" > "$HOME/.local/state/caelestia/wallpaper/path.txt"
   '';
 
   home.activation.sshPrivateKey = config.lib.dag.entryAfter ["writeBoundary"] ''

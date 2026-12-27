@@ -57,10 +57,10 @@ ordinary ChatGPT chat custom instructions. A custom `CODEX_HOME` needs separate 
 
 ## Openvide delivery
 
-Home Manager exposes `openvide` through Caelestia's `with-cli` package. Use `openvide
+Home Manager exposes `openvide` from `openvide/nix/default.nix`. Use `openvide
 --list-projects` to list projects. `openvide --send-task` supports bound Codex and Claude terminals;
 Claude uses a private experimental MCP channel with terminal confirmation. See
-`desktop/caelestia/openvide/AGENTS.md` for receipt semantics.
+`openvide/AGENTS.md` for receipt semantics.
 
 ## Third-party skills
 
@@ -89,7 +89,8 @@ standard `~/.copilot` configuration directory; do not export that prefix as `COP
 
 `home-manager/modules/antigravity/default.nix` installs the `agy` launcher and links
 `keybindings.json` from `home-manager/configs/antigravity/`. That link is read-only.
-The launcher patches `~/.local/share/antigravity/bin/agy` atomically with `patchelf` against
+The launcher sets `EDITOR=neovide` for Ctrl+G even when Kitty starts `agy` directly.
+It patches `~/.local/share/antigravity/bin/agy` atomically with `patchelf` against
 nixpkgs `glibc` (and re-patches it after upstream self-updates) instead of using
 `buildFHSEnv`/Bubblewrap or `/lib64/ld-linux-x86-64.so.2` (`nix-ld`): Antigravity's command
 sandbox re-execs `/proc/self/exe` inside a minimal mount namespace where `/lib64` /

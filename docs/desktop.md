@@ -35,58 +35,30 @@ On gardevoir, Hyprland opens new windows with class `steam_app_<id>` on a dedica
 workspace on DP-1 and follows the game. The host rules live in
 `home-manager/configs/hyprland/hosts/gardevoir.lua`.
 
-## Caelestia configuration
-
-`~/.config/caelestia/shell.json` and `shell-tokens.json` are writable so Caelestia can save
-its settings. At each Home Manager activation, `mkImpureConfigMerger` reapplies the JSON values
-from `home-manager/configs/caelestia/` and the host-specific idle overrides. It preserves keys supplied
-only by the writable files. Edit the repository sources for changes to declared values that should
-survive activation.
-
-Caelestia manages idle actions for both desktops through `general.idle.timeouts` in the host
-profiles. Muk locks after three minutes and turns its displays off after five minutes. Gardevoir
-turns its displays off after five minutes and suspends then hibernates after ten minutes.
-
 ## Remote access to muk
 
 `nixos/hosts/muk/default.nix` enables OpenSSH on the Tailscale interface, using public-key
-authentication for `monzey` with the public key in `home-manager/configs/ssh/`. It also disables
-systemd suspension and hibernation to keep muk reachable. `home-manager/hosts/muk.nix` removes the
-automatic sleep timer from Caelestia while retaining screen locking and display off.
+authentication for `monzey` with the public key in `home-manager/configs/ssh/`.
 
 After applying both profiles on muk (`update -s && update -h`), run `ssh -t muk claude` from gardevoir to start
 Claude Code on muk.
 
-## Dynamic workspaces and Openvide
+## Workspaces and Openvide
 
 | Shortcut | Action |
 |---|---|
-| Super+Space | Launch an application or command on the current workspace |
-| Super+Shift+Space | Name a dynamic workspace, then choose its first application or command |
-| Super+Ctrl+Space | Switch between occupied dynamic and Steam game workspaces |
-| Super+Shift+N | Open a project or worktree with an agent in the background |
-| Super+Ctrl+O | Focus an existing Openvide set |
-| Super+N | Open or focus the set's Neovide editor |
-| Super+G | Toggle the set's Lazygit tool |
-| Super+X | Toggle the set's terminal |
+| Super+Space | Launch an application (`greninja launcher`) |
+| Super+Shift+Space | Create and focus a named workspace (`greninja-workspace-create`) |
+| Super+Tab | Switch workspaces (`greninja spaces`) |
+| Super+Shift+N | Open a project or worktree with an agent and focus its set (`greninja-openvide open`) |
+| Super+Ctrl+O | Focus an existing Openvide set (`greninja-openvide switch`) |
+| Super+N | Open or focus the set's Neovide editor (`openvide --toggle-tool editor`) |
+| Super+G | Toggle the set's Lazygit tool (`openvide --toggle-tool lazygit`) |
+| Super+X | Toggle the set's terminal (`openvide --toggle-tool terminal`) |
 
-The dynamic workspace flow uses Caelestia's existing application launcher
-(`desktop/caelestia/modules/launcher/`), entered through `caelestia-ipc workspaces create`.
-Enter a name, then select an application. Escape returns to the name prompt or cancels.
-In both launchers, when the application search has no results, Enter runs the entered
-command in the configured Kitty terminal using the user's shell (for example `agy`).
-The command terminal opens in the named workspace when using the dynamic workspace flow.
-Spaces become hyphens; names can contain letters, numbers, dots, hyphens and underscores.
-Caelestia launches the application in `dynamic-<name>-workspace` on the focused monitor
-or reuses the existing named workspace. The switcher displays the chosen name without
-the internal prefix and suffix. Empty dynamic workspaces are excluded from the picker;
-Hyprland removes them when they are no longer active. Applications that reuse an existing
-window can follow their own window activation behavior.
-
-Openvide starts a single agent terminal silently in the project's code workspace on any
-monitor layout. Select the set with Super+Ctrl+O before opening Neovide, Lazygit or the
-terminal. Openvide implementation and invariants live in `desktop/caelestia/openvide/AGENTS.md`;
-`desktop/caelestia/services/Hypr.qml` is the desktop integration point.
+Openvide starts a single agent terminal in the project's code workspace on any monitor layout;
+`greninja-openvide open` then switches focus to that set. Openvide implementation and invariants
+live in `openvide/AGENTS.md`.
 
 Hyprland hides special workspaces when switching workspace. The `openvide-shortcuts` window rule
 prevents Openvide's Lazygit/terminal windows from inhibiting compositor shortcuts
@@ -108,11 +80,10 @@ font caches after package installation and config linking on every Home Manager 
 
 ## Shared Lazygit package
 
-Lazygit is defined once in `desktop/caelestia/nix/lazygit.nix` and exported by the local shell
-flake. Home Manager and Openvide use the same patched package. Update its version/source hash and
-check the Openvide patch there; no flake input update is required. The patch adds remote URLs,
-worktree paths and full commit descriptions only when `OPENVIDE_GIT_OVERVIEW=1`; native
-`gui.sidePanels` in `desktop/caelestia/openvide/profiles/lazygit.yml` selects worktrees/remotes. Ordinary terminal use
+Lazygit is defined once in `openvide/nix/lazygit.nix` and shared between Home Manager and Openvide.
+Update its version/source hash and check the Openvide patch (`openvide/nix/patches/lazygit-context.patch`) there.
+The patch adds remote URLs, worktree paths and full commit descriptions only when `OPENVIDE_GIT_OVERVIEW=1`;
+native `gui.sidePanels` in `openvide/profiles/lazygit.yml` selects worktrees/remotes. Ordinary terminal use
 keeps the upstream behaviour. Package builds test presentation and configuration.
 
 Native build revisions are hashes of filtered component sources, independent of Bonsly's Git HEAD.
