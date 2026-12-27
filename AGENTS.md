@@ -66,6 +66,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Install registeel from Debian 13 | `home-manager/scripts/install-registeel.sh` |
 | Edit MCP servers | `home-manager/configs/mcphub/servers.json` |
 | Edit NixOS services | `nixos/configuration.nix` (systemd, networking, etc.) |
+| Edit the gardevoir Ollama server | `nixos/hosts/gardevoir/default.nix` (`services.ollama`, CUDA, loopback) |
 | Edit the shared Cachix binary cache | `nixos/configuration.nix` (`extra-substituters`, `extra-trusted-public-keys`) and `.github/workflows/ci.yml` |
 | Edit Tailscale module | `nixos/modules/tailscale.nix` (imported by `nixos/configuration.nix` and `nixos/hosts/registeel/default.nix`) |
 | Edit Comin pull-deployment module | `nixos/modules/comin.nix` (`switch` on `registeel`, `boot` on `muk`/`gardevoir`) |

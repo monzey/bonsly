@@ -44,6 +44,7 @@ in
     ./scripts/nv.nix
     ./scripts/update-notifier.nix
     ./scripts/watch-dev-sets.nix
+    ./scripts/greninja-scene.nix
   ];
 
   programs.copilot-cli.version = "1.0.63";

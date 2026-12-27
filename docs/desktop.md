@@ -52,6 +52,7 @@ Claude Code on muk.
 | Super+Tab | Switch workspaces (`greninja spaces`) |
 | Super+Shift+N | Open a project or worktree with an agent and focus its set (`greninja-openvide open`) |
 | Super+Ctrl+O | Focus an existing Openvide set (`greninja-openvide switch`) |
+| Super+Ctrl+A | Ask the local Ollama model for a scene and open it in the Greninja picker (`greninja-scene`) |
 | Super+N | Open or focus the set's Neovide editor (`openvide --toggle-tool editor`) |
 | Super+G | Toggle the set's Lazygit tool (`openvide --toggle-tool lazygit`) |
 | Super+X | Toggle the set's terminal (`openvide --toggle-tool terminal`) |
@@ -59,6 +60,10 @@ Claude Code on muk.
 Openvide starts a single agent terminal in the project's code workspace on any monitor layout;
 `greninja-openvide open` then switches focus to that set. Openvide implementation and invariants
 live in `openvide/AGENTS.md`.
+
+`greninja-scene` (`home-manager/scripts/greninja-scene.sh`) sends the active workspace and the
+open Openvide sets to the local `qwen3:4b` server. The picker only keeps ids the script already
+listed: `focus:` plus a set name, or `panel:system`, `panel:spaces`, `panel:launcher`.
 
 Hyprland hides special workspaces when switching workspace. The `openvide-shortcuts` window rule
 prevents Openvide's Lazygit/terminal windows from inhibiting compositor shortcuts

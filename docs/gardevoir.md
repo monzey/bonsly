@@ -54,6 +54,27 @@ with `journalctl -u systemd-oomd` and `journalctl -k -g 'Out of memory'`.
 
 Manual locking uses `greninja lock` (`ext-session-lock-v1` and PAM service `greninja-lock`).
 
+## Local models
+
+gardevoir runs an Ollama server from the upstream CUDA archive pinned in
+`nixos/packages/ollama-bin.nix`, started by `nixos/hosts/gardevoir/default.nix`.
+It listens on `127.0.0.1:11434` and reads
+models from `/home/monzey/.ollama/models`. The unit runs as `monzey` so that
+directory stays usable. No model is downloaded or loaded at boot. After a
+request, Ollama keeps the model resident for five minutes, then unloads it.
+
+After `update -s`, stop any manually started `ollama serve` before checking the
+unit. Confirm the server and that a short request uses the GPU:
+
+```sh
+systemctl status ollama.service
+ss -ltn 'sport = :11434'
+journalctl -b -u ollama.service | grep 'inference compute'
+```
+
+The log line for the RTX 4060 names `library=CUDA`. `ollama ps` is empty once
+the five minutes have passed without a request.
+
 ## Games
 
 Steam, Prism Launcher, `appimage-run` and `vulkan-tools` are installed only by `home-manager/hosts/gardevoir.nix`; the games disk

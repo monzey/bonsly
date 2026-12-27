@@ -165,6 +165,7 @@ hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("openvide --toggle-tool editor"))
 hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("openvide --toggle-tool lazygit"))
 hl.bind(mainMod .. " + X", hl.dsp.exec_cmd("openvide --toggle-tool terminal"))
 hl.bind(mainMod .. " + CTRL + O", hl.dsp.exec_cmd("greninja-openvide switch"))
+hl.bind(mainMod .. " + CTRL + A", hl.dsp.exec_cmd("greninja-scene"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("update-with-notifications"))
 
 -- Basic

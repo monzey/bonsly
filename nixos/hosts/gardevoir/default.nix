@@ -151,6 +151,29 @@ in
   };
   services.xserver.videoDrivers = [ "nvidia" ];
 
+  # Loopback CUDA server. Models stay in monzey's home, so the unit runs as
+  # that user: the module's DynamicUser and ProtectHome would hide ~/.ollama.
+  # Nothing is pulled or loaded at boot. Ollama unloads a model after
+  # OLLAMA_KEEP_ALIVE, which keeps the idle server off the GPU.
+  # LD_LIBRARY_PATH lets the runner open the host NVIDIA driver.
+  services.ollama = {
+    enable = true;
+    package = pkgs.callPackage ../../packages/ollama-bin.nix { };
+    host = "127.0.0.1";
+    home = "/home/monzey/.ollama";
+    models = "/home/monzey/.ollama/models";
+    environmentVariables = {
+      OLLAMA_KEEP_ALIVE = "5m";
+      LD_LIBRARY_PATH = "/run/opengl-driver/lib";
+    };
+  };
+  systemd.services.ollama.serviceConfig = {
+    DynamicUser = lib.mkForce false;
+    User = "monzey";
+    Group = "users";
+    ProtectHome = lib.mkForce false;
+  };
+
   # Steam itself is installed by Home Manager; these integrations need NixOS.
   services.pipewire.alsa.support32Bit = true;
   hardware.steam-hardware.enable = true;
