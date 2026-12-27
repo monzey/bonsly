@@ -434,11 +434,18 @@ switch_workspace() {
 list_projects() {
   {
     printf 'action\t__new_worktree__\t[nouveau worktree]\n'
-    (find "$project_root" -maxdepth "$max_depth" -name ".git" -not -path "*/node_modules/*" 2>/dev/null || true) |
-      sed 's|/.git$||' |
-      sed "s|^$HOME/||" |
-      sort |
-      while IFS= read -r repo; do printf 'project\t%s\t%s\n' "$repo" "$repo"; done
+    # Newest .git activity first. Equal times stay in path order.
+    (find "$project_root" -maxdepth "$max_depth" -name ".git" -not -path "*/node_modules/*" -printf '%T@\t%p\n' 2>/dev/null || true) |
+      while IFS=$'\t' read -r mtime path; do
+        repo=${path%/.git}
+        repo=${repo#"$HOME"/}
+        printf '%s\t%s\n' "$mtime" "$repo"
+      done |
+      sort -t $'\t' -k1,1nr -k2,2 |
+      while IFS=$'\t' read -r _mtime repo; do
+        [[ -n "$repo" ]] || continue
+        printf 'project\t%s\t%s\n' "$repo" "$repo"
+      done
   } | json_list
 }
 

@@ -73,6 +73,13 @@ export OPENVIDE_TEST_EDITOR_MAPPED="$temporary/editor-mapped"
 touch "$OPENVIDE_TEST_DISPATCH"
 unset OPENVIDE_SET_AGENT
 
+git init -q "$HOME/older-repo"
+git init -q "$HOME/newer-repo"
+touch -d '2020-01-01 00:00:00' "$HOME/older-repo/.git"
+touch -d '2024-06-01 00:00:00' "$HOME/newer-repo/.git"
+bash "$openvide/scripts/openvide.sh" --list-projects |
+  jq -e '.[0].value == "__new_worktree__" and ([.[].value] | index("newer-repo") < index("older-repo"))' >/dev/null
+
 bash "$openvide/scripts/agent-menu.sh" --list | jq -e 'any(.[]; .value == "codex")' >/dev/null
 bash "$openvide/scripts/openvide.sh" --list-sets | jq -e 'any(.[]; .value == "fixture")' >/dev/null
 bash "$openvide/scripts/openvide.sh" --list-workspaces |

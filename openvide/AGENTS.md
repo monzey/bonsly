@@ -61,6 +61,8 @@ stay in Bonsly's `home-manager/configs/hyprland/`. The shared agent workflow is
   drawer is visible at a time. Hiding a terminal preserves its running shell.
 - Preserve existing worktrees and uncommitted changes. Project/worktree arguments
   passed to the shell helper are relative to HOME; set IDs are not filesystem paths.
+- `--list-projects` keeps the new-worktree action first, then lists repositories
+  by `.git` modification time, newest first. Equal times stay in path order.
 - Codex handoff runs a private native app-server per terminal. Validate process
   identities, terminal ancestry and checkout, then require exactly one loaded
   root thread, excluding subagents. Send with `codex queue --remote` and its exact
