@@ -19,21 +19,42 @@ portal that hangs during a session that never restarts Hyprland.
 
 Host-specific autostart also lives in those Hyprland host files: `gardevoir` starts Vesktop on
 workspace 3 (`vesktop`, Super+Ctrl+N), Steam on workspace 4 (`ia`, Super+Ctrl+P) and ChatGPT Desktop
-on workspace 9 (`conf`, Super+Ctrl+S); `muk` keeps Slack on workspace 3, starts Codex in `~/monzey`
-on workspace 4 (`ia`, Super+Ctrl+P) on the right desk screen (DP-5), ChatGPT Desktop on the named
-`chatgpt` workspace on the middle desk screen (DP-7), and `gh dash` in Kitty on workspace 9
-(Super+Ctrl+S). Super+Ctrl+P displays the ChatGPT workspace on DP-7 and Codex workspace 4 on DP-5,
-starting either application if its workspace is empty. On muk, Super+Ctrl+S opens or focuses gh-dash
-on workspace 9, using DP-7 at the desk and the focused monitor when away from the desk. The host
-profile supplies optional `hostBindings` overrides consumed by the shared Hyprland configuration.
+on workspace 9 (`conf`, Super+Ctrl+S). Super+Ctrl+I opens Codex from `$HOME` on gardevoir.
+The shared profile reads host overrides from `hostBindings`.
 
-`Super+Ctrl+I` opens the shared named workspace `agent`: Codex from `$HOME` on gardevoir's left
-screen (DP-2), and Claude from `$HOME/rg` on muk's middle desk screen (DP-7). The shortcut reuses
-the existing terminal on that workspace.
+### muk desk
 
-On gardevoir, Hyprland opens new windows with class `steam_app_<id>` on a dedicated `steam-<id>`
-workspace on DP-1 and follows the game. The host rules live in
-`home-manager/configs/hyprland/hosts/gardevoir.lua`.
+With DP-6, DP-7 and DP-5 connected, Hyprland disables eDP-1. Removing any one
+external display restores the panel. Hyprland launches ChatGPT on DP-6 (`chatgpt`), btop on DP-6
+(`monitor`), Firefox on DP-7 (`web`) and Slack on DP-5 (`slack`) silently.
+Chromium also opens on `test` when `BONSLY_DEBUG_URL` is set. At session start, the three external
+displays show ChatGPT, Firefox and Slack from left to right, with focus on
+Firefox. On the laptop alone, the session starts on Slack. Partial desk layouts
+keep Hyprland's selection. Reloading the config leaves the current selection
+alone. Codex and gh-dash have no dedicated
+workspace or autostart on muk.
+
+The following shortcuts use Super+Ctrl on muk.
+
+| Key | Action | Display |
+|---|---|---|
+| S | Open the team's GitHub Project view in Firefox (same `default` profile as `web`) or return to `stories` | DP-7 |
+| I | Reuse the master Claude terminal or start it in `~/rg` | DP-5 |
+| D | Open or focus ChatGPT | DP-6 |
+| N | Slack | DP-5 |
+| J | Web | DP-7 |
+| Z | Manual Chromium testing with DevTools | DP-6 and DP-7 |
+| E | Expand the visible Openvide set or restore the previous workspaces | All three |
+| W | Toggle the set's Playwright browser and the previous central workspace | DP-7 |
+
+The GitHub view opens on demand in a regular Firefox window that shares the
+`default` profile with `web`. The old Codex pair and monitor bindings
+are disabled on muk. The generic workspace picker still exposes open windows.
+The host helper `home-manager/configs/hyprland/scripts/muk-desk.py` routes
+new browser windows only when their process ancestry includes Playwright and
+a known Openvide agent. Headless runs, remote browsers and existing Chromium
+sessions connected via CDP keep their usual behaviour. A browser on a separate
+workspace must be moved to the shell workspace before floating it over logs.
 
 ## Remote access to muk
 

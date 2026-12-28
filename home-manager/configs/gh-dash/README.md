@@ -27,10 +27,8 @@ check for a story.
 
 ## Workspace integration
 
-The Super+Ctrl+S shortcut opens or focuses gh-dash on workspace 9. It is implemented in
-`home-manager/configs/hyprland/scripts/gh-dash-set.sh` and
-`home-manager/configs/hyprland/hosts/muk.lua`. Its layout is documented in
-[the desktop notes](../../../docs/desktop.md).
+On muk, start `gh dash` manually. Super+Ctrl+S opens the stories view.
+See [desktop shortcuts](../../../docs/desktop.md).
 
 From the Bonsly root, check changes with:
 

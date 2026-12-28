@@ -97,6 +97,13 @@ Use `openvide --toggle-tool editor` (Super+N) to open or focus Neovide when
 needed. The editor shares the code workspace and uses the existing Unified.nvim
 profile. Complete legacy multi-monitor sets keep their existing monitor layout.
 
+On muk, switching to a new-style set focuses the agent on DP-5 when connected.
+Super+Ctrl+E calls `openvide --desk-tools SET` through the desk helper to show
+Lazygit on DP-6 and a project shell on DP-7. Press again to restore the prior
+workspaces. The helper moves existing tool windows out of their drawers.
+Super+Ctrl+W shows the visible set's Playwright browser on DP-7 and returns
+to the previous workspace on the next press. See [desktop shortcuts](../docs/desktop.md).
+
 Bind `openvide --toggle-tool terminal` to toggle a Kitty command terminal
 for the current project (`Super + X` in bonsly). Each set has a persistent
 terminal drawer, starting in its repository or worktree, on any screen

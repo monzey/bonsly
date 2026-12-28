@@ -54,7 +54,8 @@ stay in Bonsly's `home-manager/configs/hyprland/`. The shared agent workflow is
   `--switch-set` focuses it explicitly. If its agent was closed, it may be restarted.
 - Open Neovide on demand in the code workspace, reusing an existing editor.
   Lazygit and the terminal also start on demand. New sets use one normal workspace
-  regardless of monitor count. Complete legacy multi-monitor sets retain their
+  regardless of monitor count. On muk the explicit `--desk-tools` action also
+  supports dedicated Git and terminal workspaces. Complete legacy multi-monitor sets retain their
   existing monitor mapping; standalone agent launches retain the previous layout.
 - Editor, Git and terminal shortcuts are serialized, reuse windows by class and restore
   only code/agent focus. Resolve the set from the underlying workspace; one

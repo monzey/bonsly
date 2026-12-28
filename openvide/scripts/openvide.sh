@@ -4,7 +4,7 @@ set -euo pipefail
 mode="${1:-}"
 if [[ "${OPENVIDE_SET_AGENT:-}" == 1 ]]; then
   case "$mode" in
-  --open-project | --create-worktree | --launch-agent | --send-task)
+  --desk-tools | --open-project | --create-worktree | --launch-agent | --send-task)
     echo "Openvide: this agent is already running in a set. Continue in the current checkout." >&2
     exit 1
     ;;
@@ -141,11 +141,8 @@ resolve_project_directory() {
   printf '%s\n' "$dir"
 }
 
-open_terminal() {
-  local proj="$1" dir workspace class
-  shift
-  dir=$(resolve_project_directory "$proj" "$@") || return 1
-  workspace="special:$proj-terminal"
+ensure_terminal() {
+  local proj="$1" dir="$2" workspace="$3" class
   class="openvide-terminal-$proj"
   (
     flock -w 15 9 || return 1
@@ -154,8 +151,24 @@ open_terminal() {
       launch_on_workspace "$workspace silent" kitty --class "$class" --directory "$dir"
       wait_for_window "$workspace" "$class" >/dev/null || return 1
     fi
-    hyprctl dispatch "hl.dsp.workspace.toggle_special($(lua_string "$proj-terminal"))"
   ) 9>"$project_state_dir/$proj.terminal.lock"
+}
+
+open_terminal() {
+  local proj="$1" dir
+  shift
+  dir=$(resolve_project_directory "$proj" "$@") || return 1
+  ensure_terminal "$proj" "$dir" "special:$proj-terminal" || return 1
+  hyprctl dispatch "hl.dsp.workspace.toggle_special($(lua_string "$proj-terminal"))"
+}
+
+desk_tools() {
+  local proj="$1" dir pid
+  pid=$(hyprctl clients -j | jq -er --arg class "openvide-agent-$proj" --arg ws "$proj-code" \
+    '[.[] | select(.class == $class and .workspace.name == $ws)] | if length == 1 then .[0].pid else empty end') || return 1
+  dir=$(resolve_project_directory "$proj" "$pid") || return 1
+  ensure_lazygit "$proj" "$dir" "$proj-lazygit" || return 1
+  ensure_terminal "$proj" "$dir" "name:$proj-terminal"
 }
 
 open_git() {
@@ -388,7 +401,11 @@ switch_set() {
   workspaces=$(hyprctl workspaces -j)
   # New sets contain only the code workspace until a tool is requested.
   # Apply the old monitor arrangement only to a complete legacy set.
-  if has_three_monitors && jq -e --arg proj "$proj" \
+  if [[ $(hostname -s) == muk ]] && jq -e --arg proj "$proj" \
+    'any(.[]; .name == ($proj + "-code")) and all(.[]; .name != ($proj + "-opencode"))' <<<"$workspaces" >/dev/null &&
+    hyprctl monitors -j | jq -e 'any(.[]; .name == "DP-5")' >/dev/null; then
+    hyprctl dispatch "hl.dsp.workspace.move({ workspace = $(lua_string "name:$proj-code"), monitor = \"DP-5\" })"
+  elif has_three_monitors && jq -e --arg proj "$proj" \
     'map(.name) | contains([$proj + "-code", $proj + "-opencode", $proj + "-lazygit"])' <<<"$workspaces" >/dev/null; then
     hyprctl dispatch "hl.dsp.workspace.move({ workspace = $(lua_string "name:$proj-lazygit"), monitor = \"DP-6\" })"
     hyprctl dispatch "hl.dsp.workspace.move({ workspace = $(lua_string "name:$proj-code"), monitor = \"DP-7\" })"
@@ -639,12 +656,13 @@ case "$mode" in
 --open-git) open_git "${2:-}" "${@:3}" ;;
 --open-terminal) open_terminal "${2:-}" "${@:3}" ;;
 --toggle-tool) toggle_project_tool "${2:-}" ;;
+--desk-tools) desk_tools "${2:?set required}" ;;
 --switch-set) switch_set "${2:-}" ;;
 --launch-agent) launch_agent_window "${2:-}" "${3:-}" ;;
 --create-worktree) create_worktree "${2:-}" "${3:-}" "${4:-${3:-}}" "${5:-}" "${6:-}" ;;
 --send-task) send_task "${2:?project relative to HOME required}" "${3:--}" ;;
 *)
-  echo "Usage: openvide.sh --list-projects|--list-repos|--list-branches|--list-sets|--list-workspaces|--switch-workspace|--open-project|--open-git|--open-terminal|--toggle-tool|--switch-set|--launch-agent|--create-worktree|--send-task" >&2
+  echo "Usage: openvide.sh --list-projects|--list-repos|--list-branches|--list-sets|--list-workspaces|--switch-workspace|--open-project|--open-git|--open-terminal|--toggle-tool|--desk-tools|--switch-set|--launch-agent|--create-worktree|--send-task" >&2
   exit 1
   ;;
 esac
