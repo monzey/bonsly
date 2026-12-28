@@ -122,9 +122,7 @@ hl.animation({ leaf = "borderangle", enabled = true, speed = 8, bezier = "defaul
 hl.animation({ leaf = "fade", enabled = true, speed = 7, bezier = "default" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "default" })
 
-if useGreninja then
-	hl.layer_rule({ name = "greninja-no-anim", match = { namespace = "^greninja.*" }, no_anim = true })
-end
+hl.layer_rule({ name = "greninja-no-anim", match = { namespace = "^greninja.*" }, no_anim = true })
 
 ---------------
 ---- INPUT ----

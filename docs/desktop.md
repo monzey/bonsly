@@ -9,6 +9,8 @@ Hyprland monitor/workspace layouts live in `home-manager/configs/hyprland/hosts/
 `home-manager/modules/hyprland.nix` prepends the selected layout to the shared `hyprland.lua`. Other Hyprland
 files remain symlinked.
 
+Hyprland disables animations for all layers whose namespace starts with `greninja` so Greninja controls panel transitions.
+
 On each Hyprland start, after exporting `WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP` to the
 systemd user session, the shared config restarts `xdg-desktop-portal-hyprland` and
 `xdg-desktop-portal`. A compositor restart otherwise leaves the previous portal connected
