@@ -54,12 +54,32 @@ in
     enable = true;
     package = unstablePkgs.zed-editor;
     mutableUserSettings = true;
-    userSettings.agent_servers = lib.genAttrs [
-      "codex-acp"
-      "claude-acp"
-      "antigravity-acp"
-      "grok-build"
-    ] (_: { type = "registry"; });
+    mutableUserKeymaps = true;
+    userSettings = {
+      agent_servers = lib.genAttrs [
+        "codex-acp"
+        "claude-acp"
+        "antigravity-acp"
+        "grok-build"
+      ] (_: { type = "registry"; });
+      git_panel.starts_open = true;
+      project_panel.starts_open = false;
+    };
+    userKeymaps = [
+      {
+        context = "Workspace";
+        bindings = {
+          "alt-j" = "workspace::ActivatePaneLeft";
+          "alt-m" = "workspace::ActivatePaneRight";
+        };
+      }
+      {
+        context = "Editor && edit_prediction";
+        bindings = {
+          "alt-j" = "workspace::ActivatePaneLeft";
+        };
+      }
+    ];
   };
 
   fonts.fontconfig.enable = true;

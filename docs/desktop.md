@@ -115,8 +115,14 @@ font caches after package installation and config linking on every Home Manager 
 
 ## Editors
 
-Home Manager installs Zed (`zeditor`) alongside VS Code and Neovim on both
-`muk` and `gardevoir` through the shared package list in `home-manager/home.nix`.
+Home Manager installs Zed (`zeditor`) through `programs.zed-editor` in `home-manager/home.nix`
+alongside VS Code and Neovim on both `muk` and `gardevoir`. On activation, `userSettings` merges
+`git_panel.starts_open = true` and `project_panel.starts_open = false` into
+`~/.config/zed/settings.json` (alongside the ACP `agent_servers` described in
+[Agent tools](agent-tools.md#zed-external-agents)) so new workspaces open on the Git panel,
+while `userKeymaps` merges `Alt+J` (`workspace::ActivatePaneLeft`) and `Alt+M`
+(`workspace::ActivatePaneRight`) into `~/.config/zed/keymap.json` (including overriding `alt-j`
+in `Editor && edit_prediction`). Other settings and bindings remain editable in Zed.
 
 ## Shared Lazygit package
 
