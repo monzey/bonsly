@@ -1,7 +1,10 @@
 { config, inputs, lib, pkgs, ... }:
 
 let
-  guidance = import (inputs.agentGuidance + "/render.nix") { host = config.bonsly.host; };
+  guidance = import (inputs.agentGuidance + "/render.nix") {
+    host = config.bonsly.host;
+    brief = true;
+  };
 in
 {
   imports = [
@@ -48,6 +51,10 @@ in
     # The batteries-included package also builds summarize and the other bundled CLIs.
     package = inputs.nix-openclaw.packages.${pkgs.stdenv.hostPlatform.system}.openclaw-gateway;
     environment.CLAWHUB_DISABLE_TELEMETRY = "1";
+    skills = map (name: {
+      inherit name;
+      source = toString (../configs/skills + "/${name}");
+    }) [ "discover-projects" "openvide" ];
     workspace.bootstrapFiles = {
       agents = pkgs.writeText "openclaw-agents.md" (
         guidance + "\n" + builtins.readFile ../configs/openclaw/AGENTS.md

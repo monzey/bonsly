@@ -1,6 +1,6 @@
 ---
 name: openvide
-description: Use before editing a Git repository or creating or switching a worktree. Prefer the main checkout, reuse a suitable existing worktree when needed, and create one through Openvide only when isolation is needed or the user requests one. Use Openvide sets for desktop work and agent handoff.
+description: Select a Git checkout before editing. From a session outside a set, use Openvide to open or reuse a set, prepare a Zed task draft in the background, or hand a task to a terminal agent. Create a worktree only for an isolation need or an explicit request.
 ---
 
 # Openvide
@@ -55,13 +55,19 @@ The helper first fetches the shared remote: `upstream` when the checkout is a fo
 
 ## Hand off the task and verify
 
-For a Zed draft, open the project with `--open-project … zeditor` and use
-`--draft-task <project> <file>` (or `-` for stdin). Both calls can run from a
-desktop service when exactly one Hyprland instance is available. Leave the
-workspace selection to the user. Report `draft-requested` as a request
-forwarded to Zed without acknowledgement. Zed opens the thread with the text
-as a draft for the user to submit. If an existing set runs a terminal agent,
-the draft command fails.
+For a Zed draft, run these from outside a set, on the host running Hyprland:
+
+```bash
+openvide --open-project "$project_relative_to_home" zeditor
+openvide --draft-task "$project_relative_to_home" "$task_file"
+```
+
+Run the second command after the first succeeds. Use `-` in place of the file
+to read the draft from stdin. Both calls can run from a desktop service when
+exactly one Hyprland instance is available. Leave the workspace selection to
+the user. `draft-requested` confirms forwarding to Zed without acknowledgement.
+The user submits the draft in Zed. If a terminal agent already occupies the
+set, report the blocker and leave that session open.
 
 When the user asks to give a task to the agent in a set, open or reuse the target in the background and prepare a concise prompt with the objective, relevant context, explicit requirements and validation steps. By default, return the prompt in a copyable code block and identify the target set and agent so the user can switch to it and paste the prompt after any startup confirmations. The originating assistant stops after preparing or transferring the task, even if opening the set or sending the prompt failed. On a confirmed failure, report what blocked the handoff and include the draft. If delivery is uncertain, report that it may already be queued and avoid a duplicate submission.
 

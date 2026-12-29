@@ -67,9 +67,11 @@ ordinary ChatGPT chat custom instructions. A custom `CODEX_HOME` needs separate 
 ## Openvide delivery
 
 Home Manager exposes `openvide` from `openvide/nix/default.nix`. Use `openvide
---list-projects` to list projects. `openvide --send-task` supports bound Codex and Claude terminals;
-Claude uses a private experimental MCP channel with terminal confirmation. See
-`openvide/AGENTS.md` for receipt semantics.
+--list-projects` to list projects. The shared `openvide` skill covers opening
+sets, preparing Zed drafts and delivering tasks to terminal agents from a
+session outside a set with access to Hyprland. `openvide --send-task` supports
+bound Codex and Claude terminals. Claude uses a private experimental MCP
+channel with terminal confirmation. See `openvide/AGENTS.md` for receipt semantics.
 
 ## Third-party skills
 
@@ -158,14 +160,17 @@ usage from the ChatGPT plan in the browser. The credential is stored in
 OpenClaw's local state. Check the selected account and endpoint with `/status`
 in a new conversation and manage the OpenClaw limit in ChatGPT's Usage settings.
 
-Workspace bootstrap files live in
-`home-manager/configs/openclaw/`. Home Manager builds `~/.openclaw/workspace/AGENTS.md`
-from the shared guidance and the gardevoir section rendered by `agentGuidance`,
-then appends `home-manager/configs/openclaw/AGENTS.md`. The Codex-specific RTK
-section stays in Codex. Start a new conversation after switching to load the updated guidance.
+Workspace bootstrap files live in `home-manager/configs/openclaw/`. Home
+Manager builds `~/.openclaw/workspace/AGENTS.md` from the common communication,
+verification and host guidance, then appends the conversation and tool rules
+from `home-manager/configs/openclaw/AGENTS.md`. OpenClaw reads project guidance
+when it works in a repository. Start a new conversation after switching to
+load the updated guidance.
 Use `/context list` to see the injected `AGENTS.md`, `SOUL.md`, `IDENTITY.md`
-and `USER.md`. The workspace's `TOOLS.md` is available for on-demand reads and
-describes the Openvide and Zed workflow.
+and `USER.md`. The workspace's `TOOLS.md` holds the generated tool inventory.
+`programs.openclaw.skills` loads `discover-projects` and `openvide` from the
+same sources as the other Home Manager agents. The `openvide` skill owns the
+Zed draft procedure.
 The upstream unit does not install itself;
 the host file adds `WantedBy = [ "default.target" ]`.
 

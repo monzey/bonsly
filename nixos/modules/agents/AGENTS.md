@@ -16,6 +16,14 @@
 - Privilégier les sources officielles et citer les sources consultées.
 - Dire clairement quand une information manque ou qu'une vérification échoue.
 
+## Repères communs
+
+- L'utilisateur des postes est `monzey`. Les hôtes Bonsly sont `muk`
+  (développement, Intel), `gardevoir` (personnel, AMD et NVIDIA) et
+  `registeel` (VPS NixOS, compte `admin`).
+- Depuis une session hors set avec accès à Hyprland, utiliser le skill
+  `openvide` pour ouvrir un set ou préparer un brouillon dans Zed.
+
 ## Façon de travailler
 
 - Quand une action est demandée et que son périmètre est clair, la réaliser
@@ -53,9 +61,6 @@
 
 ## Environnement
 
-- L'utilisateur des postes est `monzey`. Les hôtes Bonsly sont `muk`
-  (développement, Intel), `gardevoir` (personnel, AMD et NVIDIA) et
-  `registeel` (VPS NixOS, compte `admin`).
 - La section « Cet hôte », ajoutée à l'installation, nomme la machine sur
   laquelle ce fichier est installé.
 - Le dépôt Bonsly contient `nixos/` et `home-manager/`. Le retrouver par le

@@ -1,5 +1,7 @@
-{ host }:
+{ host, brief ? false }:
 let
+  guidance = builtins.readFile ./AGENTS.md;
+  common = builtins.head (builtins.split "\n## Façon de travailler\n" guidance);
   notes = {
     muk = ''
       ## Cet hôte
@@ -18,4 +20,6 @@ let
     '';
   };
 in
-builtins.readFile ./AGENTS.md + "\n" + (notes.${host} or (throw "Unknown Bonsly host: ${host}"))
+(if brief then common + "\n" else guidance)
++ "\n"
++ (notes.${host} or (throw "Unknown Bonsly host: ${host}"))
