@@ -14,6 +14,7 @@ Openvide is Bonsly's workspace/set manager for Hyprland and Greninja.
 | List/check/launch supported agents | `scripts/agent-menu.sh` |
 | Deliver tasks to an existing Codex session | `codex/src/main.rs`, `codex/tests/handoff.rs` |
 | Deliver tasks to an existing Claude session | `codex/src/bin/openvide-claude.rs`, `codex/tests/claude.rs` |
+| Prefill a new Zed thread | `scripts/openvide.sh` (`--draft-task`), `tests/layout.sh` |
 | Validate shared agent process identities | `codex/src/session.rs` |
 | Open the editor's diff view on startup | `profiles/neovim.lua`, `tests/neovim.lua` |
 | Change the Git overview | `profiles/lazygit.yml`, `nix/patches/lazygit-context.patch` |
@@ -55,8 +56,14 @@ stay in Bonsly's `home-manager/configs/hyprland/`. The shared agent workflow is
 - Keep the ordered agent list in scripts/agent-menu.sh with Zed first.
   The Home Manager picker maps the output of openvide --list-agents to Greninja items.
   Launch zeditor directly inside the set sandbox with a per-set data directory.
-  Match its native dev.zed.Zed class within the code workspace. Native task
-  handoff remains specific to the Codex and Claude terminals.
+  Match its native dev.zed.Zed class within the code workspace. For
+  `--draft-task`, require a matching checkout registration, a single Zed
+  window and its per-set process data directory before forwarding a URL to
+  the existing stable Zed socket. Report a draft request without acknowledgement.
+  Zed requires manual submission. Keep the 1024-byte datagram limit and reject
+  oversized requests before sending. `--send-task` remains the terminal handoff.
+  Desktop services without an instance signature can open a set or draft a task
+  when exactly one Hyprland instance is running.
 - Open Neovide on demand in the code workspace, reusing an existing editor.
   Lazygit and the terminal also start on demand. New sets use one normal workspace
   regardless of monitor count. On muk the explicit `--desk-tools` action also

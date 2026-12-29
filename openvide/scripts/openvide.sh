@@ -4,7 +4,7 @@ set -euo pipefail
 mode="${1:-}"
 if [[ "${OPENVIDE_SET_AGENT:-}" == 1 ]]; then
   case "$mode" in
-  --desk-tools | --open-project | --create-worktree | --launch-agent | --send-task)
+  --desk-tools | --open-project | --create-worktree | --launch-agent | --send-task | --draft-task)
     echo "Openvide: this agent is already running in a set. Continue in the current checkout." >&2
     exit 1
     ;;
@@ -30,6 +30,17 @@ check_agent_helper() {
 project_state_dir="${XDG_CACHE_HOME:-$HOME/.cache}/openvide"
 
 mkdir -p "$HOME/.cache/nvim"
+
+select_hyprland_session() {
+  [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || return 0
+  HYPRLAND_INSTANCE_SIGNATURE=$(hyprctl instances -j | jq -er '
+    if length == 1 then .[0].instance | strings | select(length > 0) else empty end
+  ') || {
+    echo "Openvide: cannot identify a single Hyprland session. Set HYPRLAND_INSTANCE_SIGNATURE." >&2
+    return 1
+  }
+  export HYPRLAND_INSTANCE_SIGNATURE
+}
 
 json_list() {
   jq -Rn '[inputs | split("\t") | select(length >= 3) | select(.[0] != "") | {kind: .[0], value: .[1], label: .[2]}]'
@@ -316,6 +327,10 @@ wait_for_window() {
   return 1
 }
 
+zed_data_dir() {
+  printf '%s/openvide/zed/%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}" "$1"
+}
+
 # Bubblewrap can break Hyprland's PID tracking for the initial workspace rule.
 # Only move the Zed instance launched for this checkout, even with other Zed windows open.
 place_zed_window() {
@@ -344,7 +359,8 @@ launch_agent_window() {
   if [[ "$agent" == zeditor ]]; then
     # Keep Zed from forwarding the checkout to an existing, unsandboxed process.
     class=dev.zed.Zed
-    local data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/openvide/zed/$proj"
+    local data_dir
+    data_dir=$(zed_data_dir "$proj")
     mkdir -p "$data_dir"
     if [[ ! -e "$data_dir/config" && ! -L "$data_dir/config" ]]; then
       ln -sT "${XDG_CONFIG_HOME:-$HOME/.config}/zed" "$data_dir/config"
@@ -559,6 +575,7 @@ open_project() {
   local dir
   dir=$(realpath "$HOME/$rel")
   [[ -d "$dir" ]] || exit 0
+  select_hyprland_session || return 1
 
   local proj
   proj=$(get_proj "$dir")
@@ -686,6 +703,60 @@ send_task() {
   fi
 }
 
+draft_task() {
+  local rel="$1" file="$2" dir proj data_dir clients window_pid
+  dir=$(realpath -e -- "$HOME/$rel") || return 1
+  proj=$(get_proj "$dir")
+  if ! jq -e --arg dir "$dir" '.directory == $dir' "$project_state_dir/$proj.json" >/dev/null 2>&1; then
+    echo "Openvide: this checkout has no registered set. No Zed draft requested." >&2
+    return 1
+  fi
+  select_hyprland_session || return 1
+  clients=$(hyprctl clients -j) || return 1
+  window_pid=$(jq -er --arg ws "$proj-code" '
+    [.[] | select(.class == "dev.zed.Zed")] as $zed |
+    [$zed[] | select(.workspace.name == $ws)] |
+    select(length == 1) | .[0].pid as $pid |
+    select([$zed[] | select(.pid == $pid)] | length == 1) | $pid
+  ' <<<"$clients") || {
+    echo "Openvide: expected a single Zed window for this set. No Zed draft requested." >&2
+    return 1
+  }
+  data_dir=$(zed_data_dir "$proj")
+  if ! grep -Fxzq -- "$data_dir" "/proc/$window_pid/cmdline"; then
+    echo "Openvide: the Zed window does not belong to this set. No Zed draft requested." >&2
+    return 1
+  fi
+  if [[ "$file" != - ]]; then
+    exec < "$file"
+  fi
+  # Zed's local URL listener accepts a 1024-byte datagram and has no reply.
+  # Send directly to the running instance so a stale socket cannot spawn Zed.
+  python3 -c '
+import json
+import socket
+import sys
+from urllib.parse import urlencode
+
+try:
+    raw_prompt = sys.stdin.buffer.read(1025)
+    if len(raw_prompt) > 1024:
+        raise ValueError("the draft exceeds the Zed socket limit of 1024 bytes")
+    prompt = raw_prompt.decode("utf-8")
+    if not prompt.strip() or "\0" in prompt:
+        raise ValueError("the draft must be nonempty UTF-8 text without NUL bytes")
+    url = ("zed://agent?" + urlencode({"prompt": prompt})).encode("ascii")
+    if len(url) > 1024:
+        raise ValueError("the encoded draft exceeds the Zed socket limit of 1024 bytes")
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as sender:
+        sender.settimeout(2)
+        sender.sendto(url, sys.argv[1])
+except (OSError, ValueError) as error:
+    sys.exit(f"Openvide: no Zed draft requested: {error}")
+print(json.dumps({"status": "draft-requested", "acknowledged": False}))
+' "$data_dir/zed-stable.sock"
+}
+
 case "$mode" in
 --list-agents) bash "$agent_menu" --list ;;
 --list-projects) list_projects ;;
@@ -703,8 +774,9 @@ case "$mode" in
 --launch-agent) launch_agent_window "${2:-}" "${3:-}" ;;
 --create-worktree) create_worktree "${2:-}" "${3:-}" "${4:-${3:-}}" "${5:-}" "${6:-}" ;;
 --send-task) send_task "${2:?project relative to HOME required}" "${3:--}" ;;
+--draft-task) draft_task "${2:?project relative to HOME required}" "${3:--}" ;;
 *)
-  echo "Usage: openvide.sh --list-agents|--list-projects|--list-repos|--list-branches|--list-sets|--list-workspaces|--switch-workspace|--open-project|--open-git|--open-terminal|--toggle-tool|--desk-tools|--switch-set|--launch-agent|--create-worktree|--send-task" >&2
+  echo "Usage: openvide.sh --list-agents|--list-projects|--list-repos|--list-branches|--list-sets|--list-workspaces|--switch-workspace|--open-project|--open-git|--open-terminal|--toggle-tool|--desk-tools|--switch-set|--launch-agent|--create-worktree|--send-task|--draft-task" >&2
   exit 1
   ;;
 esac

@@ -38,6 +38,7 @@ bash "$agents" --list
 openvide --open-project "$project_relative_to_home" "$agent"
 openvide --switch-set "$set_id"
 openvide --send-task "$project_relative_to_home" "$task_file"
+openvide --draft-task "$project_relative_to_home" "$task_file"
 ```
 
 Listings return JSON entries with `kind`, `value` and `label`. Use returned values, not display labels. Project arguments are relative to `$HOME`; validate the resolved directory and repository before opening. Agent values must come from `agent-menu.sh --list`; validate availability with `--check "$absolute_project_path" "$agent"` before creating a set. Use the user's selected agent or established preference; ask if neither supplies a choice.
@@ -53,6 +54,14 @@ For a new worktree, inspect the actual `--create-worktree` implementation first.
 The helper first fetches the shared remote: `upstream` when the checkout is a fork, otherwise `origin`. An existing local branch is checked out as is; an existing branch on the shared remote gets a local tracking branch. Otherwise the new branch starts, without tracking, at `<remote>/<base>` when a base is given (for example the story's integration branch), or at the shared remote's default branch (`<remote>/HEAD`, then `main` or `master`). A base that does not exist fails without creating anything. A failed fetch is reported and the last fetched refs are used. Pass the base the task requires instead of relying on the default. After creation, verify the new entry with `git worktree list` and its branch before editing files. On failure, inspect the registry and destination before retrying; do not blindly create a second worktree.
 
 ## Hand off the task and verify
+
+For a Zed draft, open the project with `--open-project … zeditor` and use
+`--draft-task <project> <file>` (or `-` for stdin). Both calls can run from a
+desktop service when exactly one Hyprland instance is available. Leave the
+workspace selection to the user. Report `draft-requested` as a request
+forwarded to Zed without acknowledgement. Zed opens the thread with the text
+as a draft for the user to submit. If an existing set runs a terminal agent,
+the draft command fails.
 
 When the user asks to give a task to the agent in a set, open or reuse the target in the background and prepare a concise prompt with the objective, relevant context, explicit requirements and validation steps. By default, return the prompt in a copyable code block and identify the target set and agent so the user can switch to it and paste the prompt after any startup confirmations. The originating assistant stops after preparing or transferring the task, even if opening the set or sending the prompt failed. On a confirmed failure, report what blocked the handoff and include the draft. If delivery is uncertain, report that it may already be queued and avoid a duplicate submission.
 

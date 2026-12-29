@@ -13,6 +13,7 @@
   gnused,
   hyprland,
   jq,
+  python3,
   util-linux,
   wl-clipboard,
 }: let
@@ -41,6 +42,7 @@
     gnused
     hyprland
     jq
+    python3
     util-linux
     wl-clipboard
   ];

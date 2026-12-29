@@ -13,6 +13,13 @@ mkdir -p "$temporary/bin" "$temporary/home/fixture"
 cat > "$temporary/bin/hyprctl" <<'MOCK'
 #!/usr/bin/env bash
 case "$1" in
+  instances)
+    if [[ -v OPENVIDE_TEST_INSTANCES ]]; then
+      printf '%s\n' "$OPENVIDE_TEST_INSTANCES"
+    else
+      echo '[{"instance":"openvide-test"}]'
+    fi
+    ;;
   monitors)
     jq -n --arg workspace "${OPENVIDE_TEST_ACTIVE:-fixture-code}" --argjson count "${OPENVIDE_TEST_MONITORS:-2}" \
       '[{"focused":true,"activeWorkspace":{"name":$workspace},"specialWorkspace":{"name":""}}] + [range($count - 1) | {}]'
@@ -33,7 +40,9 @@ case "$1" in
       export OPENVIDE_TEST_MAPPED=1
     fi
     if [[ -f "$OPENVIDE_TEST_AGENT_MAPPED" && -n "${OPENVIDE_TEST_ZED_PID:-}" ]]; then
-      jq -n --argjson pid "$OPENVIDE_TEST_ZED_PID" '[{"class":"dev.zed.Zed","workspace":{"name":"other"},"address":"0xabc","pid":$pid}]'
+      [[ "$HYPRLAND_INSTANCE_SIGNATURE" == openvide-test ]] || exit 1
+      jq -n --argjson pid "$OPENVIDE_TEST_ZED_PID" --arg ws "${OPENVIDE_TEST_ZED_WORKSPACE:-other}" '
+        [{"class":"dev.zed.Zed","workspace":{"name":$ws},"address":"0xabc","pid":$pid}]'
       exit 0
     fi
     # Worktree sets of the base-selection test count as already running.
@@ -75,7 +84,7 @@ export OPENVIDE_TEST_DISPATCH="$temporary/dispatch"
 export OPENVIDE_TEST_AGENT_MAPPED="$temporary/agent-mapped"
 export OPENVIDE_TEST_EDITOR_MAPPED="$temporary/editor-mapped"
 touch "$OPENVIDE_TEST_DISPATCH"
-unset OPENVIDE_SET_AGENT
+unset OPENVIDE_SET_AGENT HYPRLAND_INSTANCE_SIGNATURE
 
 git init -q "$HOME/older-repo"
 git init -q "$HOME/newer-repo"
@@ -132,7 +141,7 @@ fi
 : > "$temporary/dispatch"
 
 dispatch=$(< "$temporary/dispatch")
-for mode in --open-project --create-worktree --launch-agent --send-task; do
+for mode in --open-project --create-worktree --launch-agent --send-task --draft-task; do
   if result=$(OPENVIDE_SET_AGENT=1 bash "$openvide/scripts/openvide.sh" "$mode" fixture codex </dev/null 2>&1); then
     echo "Expected $mode to be rejected inside a set" >&2
     exit 1
@@ -186,6 +195,59 @@ dispatch=$(< "$temporary/dispatch")
 [[ "$dispatch" == *'name:agent-fixture-code silent'* && "$dispatch" != *kitty* ]]
 [[ "$dispatch" == *'OPENVIDE_SET_AGENT=1 '*'--tmpfs '*'-- zeditor --foreground --new --wait --user-data-dir '*'/openvide/zed/agent-fixture '*"$HOME/agent-fixture"* ]]
 [[ -L "$XDG_DATA_HOME/openvide/zed/agent-fixture/config" ]]
+python3 - "$XDG_DATA_HOME/openvide/zed/agent-fixture" "$openvide/scripts/openvide.sh" <<'PY'
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+from urllib.parse import parse_qs, urlsplit
+
+data_dir, script = sys.argv[1:]
+env = dict(os.environ, OPENVIDE_TEST_ZED_PID=str(os.getpid()),
+           OPENVIDE_TEST_ZED_WORKSPACE="agent-fixture-code")
+command = ["bash", script, "--draft-task", "agent-fixture"]
+dispatch = Path(env["OPENVIDE_TEST_DISPATCH"])
+original_dispatch = dispatch.read_bytes()
+message = "Vérifie foo & bar.\nLigne 2.\n"
+with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as receiver:
+    receiver.bind(str(Path(data_dir) / "zed-stable.sock"))
+    receiver.settimeout(3)
+    result = subprocess.run(command, input=message, env=env, text=True,
+                            capture_output=True, check=True)
+    assert json.loads(result.stdout) == {"status": "draft-requested", "acknowledged": False}
+    url = urlsplit(receiver.recv(1024).decode("ascii"))
+    assert (url.scheme, url.netloc, parse_qs(url.query)) == ("zed", "agent", {"prompt": [message]})
+
+    task_file = Path(env["HOME"]) / "task.txt"
+    task_file.write_text(message, encoding="utf-8")
+    subprocess.run([*command, str(task_file)], env=env, capture_output=True, check=True)
+    assert parse_qs(urlsplit(receiver.recv(1024).decode("ascii")).query) == {"prompt": [message]}
+
+    long_message = subprocess.run(command, input="é" * 300, env=env, text=True,
+                                  capture_output=True)
+    assert long_message.returncode != 0 and "1024 bytes" in long_message.stderr
+    wrong_window = subprocess.run(command, input=message,
+                                   env=dict(env, OPENVIDE_TEST_ZED_WORKSPACE="other"),
+                                   text=True, capture_output=True)
+    assert wrong_window.returncode != 0 and "single Zed window" in wrong_window.stderr
+    no_session = subprocess.run(command, input=message,
+                                env=dict(env, OPENVIDE_TEST_INSTANCES="[]"),
+                                text=True, capture_output=True)
+    assert no_session.returncode != 0 and "single Hyprland session" in no_session.stderr
+    receiver.setblocking(False)
+    try:
+        receiver.recv(1024)
+    except BlockingIOError:
+        pass
+    else:
+        raise AssertionError("an invalid draft reached the Zed socket")
+
+result = subprocess.run(command, input=message, env=env, text=True, capture_output=True)
+assert result.returncode != 0 and "no Zed draft requested" in result.stderr
+assert dispatch.read_bytes() == original_dispatch
+PY
 rm "$OPENVIDE_TEST_AGENT_MAPPED"
 : > "$temporary/dispatch"
 bash "$openvide/scripts/openvide.sh" --open-project agent-fixture claude

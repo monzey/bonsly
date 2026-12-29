@@ -18,6 +18,24 @@ On startup, Openvide uses `--wait` to open the selected checkout without restori
 other windows from the previous Zed session. Choose the ACP agent inside Zed.
 Reopening a live set reuses its window.
 
+From a desktop-side process such as OpenClaw, open the set and request a new
+thread with a draft using these two commands. The OpenClaw gateway reads the
+same workflow in its [workspace instructions](../home-manager/configs/openclaw/TOOLS.md).
+
+```sh
+openvide --open-project monzey/bonsly zeditor
+openvide --draft-task monzey/bonsly /path/to/task.txt
+```
+
+Openvide uses the current Hyprland session or discovers it when exactly one is
+running. These commands do not call the workspace switcher. Zed can request
+window activation, which Hyprland ignores by default with
+`misc.focus_on_activate = false`. Use a Zed set whose workspace still has the
+requested checkout open. `--draft-task` accepts a UTF-8 file or stdin (`-`) and
+requires a single window in that set's stable Zed instance. Zed's local socket
+limits the full URL-encoded request to 1024 bytes. The result `draft-requested`
+means Openvide forwarded the request. Confirm the draft in Zed when ready.
+
 ## Source layout
 
 - `ui/`: the QML picker and its project-selection service.
