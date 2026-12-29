@@ -71,6 +71,9 @@
             services.comin.package = comin.packages.${system}.default;
             # Activate the standalone Home Manager generation on NixOS switch/boot
             # so comin deploys both NixOS (stable) and Home Manager (unstable).
+            # Do not set XDG_RUNTIME_DIR or DBUS_SESSION_BUS_ADDRESS. This oneshot
+            # runs before the user manager creates /run/user/1000. With the session
+            # bus unset, Home Manager wraps dconf in dbus-run-session.
             systemd.services.home-manager-monzey = {
               description = "Home Manager environment for monzey";
               wantedBy = [ "multi-user.target" ];
@@ -84,8 +87,6 @@
                 Environment = [
                   "HOME=/home/monzey"
                   "USER=monzey"
-                  "XDG_RUNTIME_DIR=/run/user/1000"
-                  "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
                 ];
                 ExecStart = "${(mkHome host).activationPackage}/activate";
               };

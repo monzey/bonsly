@@ -144,7 +144,7 @@ Identify the actual machine before selecting a host output; see the migration no
   and is distributed by `home-manager/modules/local-skills/default.nix`.
 - Spec Kit uses `.agents/skills/speckit-*/` and `specs/`. Commit shared tooling, manifests,
   configuration and feature artifacts; respect `.specify/.gitignore` for local state.
-- Root `flake.nix` unifies NixOS (`nixosConfigurations.{muk,gardevoir,registeel}`, with Home Manager integrated as a NixOS module on `muk` and `gardevoir` so `comin` deploys both) and standalone Home Manager (`homeConfigurations.monzey@{muk,gardevoir}` for fast `update -h` iterations without `sudo`).
+- Root `flake.nix` unifies NixOS (`nixosConfigurations.{muk,gardevoir,registeel}`, with Home Manager integrated as a NixOS module on `muk` and `gardevoir` so `comin` deploys both) and standalone Home Manager (`homeConfigurations.monzey@{muk,gardevoir}` for fast `update -h` iterations without `sudo`). `home-manager-monzey.service` activates that generation on switch and boot. It must not set `XDG_RUNTIME_DIR` or `DBUS_SESSION_BUS_ADDRESS`: the user session does not exist yet, and Home Manager uses a private bus for dconf.
 - Update `flake.lock` with Nix commands, not by hand; avoid unrelated input updates.
 - `.github/workflows/flake-update.yml` runs every Monday at 06:00 UTC and on `workflow_dispatch`.
   It updates only `nixpkgs`, `nixos-unstable`, `neovim-nightly-overlay`, `home-manager`, `mcp-hub`,
