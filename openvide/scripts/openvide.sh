@@ -165,7 +165,7 @@ open_terminal() {
 desk_tools() {
   local proj="$1" dir pid
   pid=$(hyprctl clients -j | jq -er --arg class "openvide-agent-$proj" --arg ws "$proj-code" \
-    '[.[] | select(.class == $class and .workspace.name == $ws)] | if length == 1 then .[0].pid else empty end') || return 1
+    '[.[] | select((.class == $class or .class == "dev.zed.Zed") and .workspace.name == $ws)] | if length == 1 then .[0].pid else empty end') || return 1
   dir=$(resolve_project_directory "$proj" "$pid") || return 1
   ensure_lazygit "$proj" "$dir" "$proj-lazygit" || return 1
   ensure_terminal "$proj" "$dir" "name:$proj-terminal"
@@ -316,10 +316,42 @@ wait_for_window() {
   return 1
 }
 
+# Bubblewrap can break Hyprland's PID tracking for the initial workspace rule.
+# Only move the Zed instance launched for this checkout, even with other Zed windows open.
+place_zed_window() {
+  local workspace="$1" data_dir="$2" attempt pid address current
+  for ((attempt = 0; attempt < 100; attempt++)); do
+    while read -r pid address current; do
+      [[ -r "/proc/$pid/cmdline" ]] || continue
+      grep -Fxzq -- "$data_dir" "/proc/$pid/cmdline" || continue
+      if [[ "$current" != "$workspace" ]]; then
+        hyprctl dispatch "hl.dsp.window.move({ window = $(lua_string "address:$address"), workspace = $(lua_string "name:$workspace"), follow = false })" || return 1
+      fi
+      return 0
+    done < <(hyprctl clients -j | jq -r '.[] | select(.class == "dev.zed.Zed") | [.pid, .address, .workspace.name] | @tsv')
+    sleep 0.1
+  done
+  echo "Openvide: timed out waiting for the Zed window." >&2
+  return 1
+}
+
 launch_agent_window() {
   local dir="$1" agent="$2" launch_mode="${3:-}" proj workspace editor agent_window class clients monitors
   local -a agent_command=("$agent")
-  if [[ "$agent" == codex ]]; then
+  proj=$(get_proj "$dir")
+  workspace="$proj-code"
+  class="openvide-agent-$proj"
+  if [[ "$agent" == zeditor ]]; then
+    # Keep Zed from forwarding the checkout to an existing, unsandboxed process.
+    class=dev.zed.Zed
+    local data_dir="${XDG_DATA_HOME:-$HOME/.local/share}/openvide/zed/$proj"
+    mkdir -p "$data_dir"
+    if [[ ! -e "$data_dir/config" && ! -L "$data_dir/config" ]]; then
+      ln -sT "${XDG_CONFIG_HOME:-$HOME/.config}/zed" "$data_dir/config"
+    fi
+    # Zed skips restoring other windows for a CLI request that waits for the opened checkout.
+    agent_command=(zeditor --foreground --new --wait --user-data-dir "$data_dir" "$dir")
+  elif [[ "$agent" == codex ]]; then
     check_agent_helper "$codex_helper" || return 1
     agent_command=("$codex_helper" launch "$dir")
   elif [[ "$agent" == claude ]]; then
@@ -341,12 +373,17 @@ launch_agent_window() {
     fi
     agent_command=(env OPENVIDE_SET_AGENT=1 "${sandbox[@]}" -- "${agent_command[@]}")
   fi
-  proj=$(get_proj "$dir")
-  workspace="$proj-code"
-  class="openvide-agent-$proj"
+  local -a terminal=()
+  if [[ "$agent" != zeditor ]]; then
+    terminal=(kitty --class "$class" --directory "$dir" --hold)
+  fi
 
   if [[ "$launch_mode" == set ]]; then
-    launch_on_workspace "name:$workspace silent" kitty --class "$class" --directory "$dir" --hold "${agent_command[@]}"
+    launch_on_workspace "name:$workspace silent" "${terminal[@]}" "${agent_command[@]}"
+    if [[ "$agent" == zeditor ]]; then
+      place_zed_window "$workspace" "$data_dir"
+      return
+    fi
     if ! wait_for_window "$workspace" "$class" >/dev/null; then
       printf 'Openvide: timed out waiting for the agent window.\n' >&2
       return 1
@@ -357,20 +394,24 @@ launch_agent_window() {
   monitors=$(monitor_count 2>/dev/null || true)
   if [[ "$monitors" != 1 && "$monitors" != 2 ]] ||
     ! hyprctl workspaces -j | jq -e --arg ws "$workspace" 'any(.[]; .name == $ws)' >/dev/null; then
-    kitty --detach --class "$class" --directory "$dir" --hold "${agent_command[@]}"
+    if [[ "$agent" == zeditor ]]; then
+      "${agent_command[@]}"
+    else
+      "${terminal[@]}" --detach "${agent_command[@]}"
+    fi
     sleep 0.5
     return
   fi
 
   # Wait for the editor to map before arranging the selected agent beside it.
   if ! editor=$(wait_for_window "$workspace" neovide); then
-    launch_on_workspace "name:$workspace" kitty --class "$class" --directory "$dir" --hold "${agent_command[@]}"
+    launch_on_workspace "name:$workspace" "${terminal[@]}" "${agent_command[@]}"
     return
   fi
 
   hyprctl dispatch "hl.dsp.focus({ window = \"address:$(jq -r '.address' <<<"$editor")\" })"
   hyprctl dispatch 'hl.dsp.layout("preselect r")'
-  launch_on_workspace "name:$workspace" kitty --class "$class" --directory "$dir" --hold "${agent_command[@]}"
+  launch_on_workspace "name:$workspace" "${terminal[@]}" "${agent_command[@]}"
   if ! agent_window=$(wait_for_window "$workspace" "$class"); then
     printf 'Openvide: timed out waiting for the agent window.\n' >&2
     return 1
@@ -536,7 +577,7 @@ open_project() {
     fi
     remember_project "$proj" "$dir"
     if jq -e --arg class "openvide-agent-$proj" --arg code "$proj-code" --arg agent "$proj-opencode" \
-      'any(.[]; .class == $class and (.workspace.name == $code or .workspace.name == $agent))' <<<"$clients" >/dev/null; then
+      'any(.[]; (.class == $class or .class == "dev.zed.Zed") and (.workspace.name == $code or .workspace.name == $agent))' <<<"$clients" >/dev/null; then
       return 0
     fi
     bash "$agent_menu" --check "$dir" "$agent"
@@ -646,6 +687,7 @@ send_task() {
 }
 
 case "$mode" in
+--list-agents) bash "$agent_menu" --list ;;
 --list-projects) list_projects ;;
 --list-repos) list_repos ;;
 --list-branches) list_branches "${2:-}" ;;
@@ -662,7 +704,7 @@ case "$mode" in
 --create-worktree) create_worktree "${2:-}" "${3:-}" "${4:-${3:-}}" "${5:-}" "${6:-}" ;;
 --send-task) send_task "${2:?project relative to HOME required}" "${3:--}" ;;
 *)
-  echo "Usage: openvide.sh --list-projects|--list-repos|--list-branches|--list-sets|--list-workspaces|--switch-workspace|--open-project|--open-git|--open-terminal|--toggle-tool|--desk-tools|--switch-set|--launch-agent|--create-worktree|--send-task" >&2
+  echo "Usage: openvide.sh --list-agents|--list-projects|--list-repos|--list-branches|--list-sets|--list-workspaces|--switch-workspace|--open-project|--open-git|--open-terminal|--toggle-tool|--desk-tools|--switch-set|--launch-agent|--create-worktree|--send-task" >&2
   exit 1
   ;;
 esac

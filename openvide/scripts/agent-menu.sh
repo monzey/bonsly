@@ -3,12 +3,13 @@ set -euo pipefail
 
 list_agents() {
   printf '%s\n' '[
-    {"kind":"agent","value":"opencode","label":"OpenCode","icon":"terminal"},
-    {"kind":"agent","value":"copilot","label":"Copilot","icon":"terminal"},
-    {"kind":"agent","value":"claude","label":"Claude","icon":"terminal"},
-    {"kind":"agent","value":"codex","label":"Codex","icon":"terminal"},
-    {"kind":"agent","value":"grok","label":"Grok","icon":"terminal"},
-    {"kind":"agent","value":"agy","label":"Agy","icon":"terminal"}
+    {"kind":"agent","value":"zeditor","label":"Zed","subtitle":"Éditeur avec agents ACP","badge":"ACP","icon":"terminal"},
+    {"kind":"agent","value":"agy","label":"Antigravity (agy)","subtitle":"Agent CLI Google Antigravity","badge":"AGENT","icon":"terminal"},
+    {"kind":"agent","value":"claude","label":"Claude Code","subtitle":"Agent CLI Anthropic","badge":"AGENT","icon":"terminal"},
+    {"kind":"agent","value":"codex","label":"Codex","subtitle":"Agent CLI OpenAI","badge":"AGENT","icon":"terminal"},
+    {"kind":"agent","value":"opencode","label":"OpenCode","subtitle":"Agent CLI OpenCode","badge":"AGENT","icon":"terminal"},
+    {"kind":"agent","value":"grok","label":"Grok","subtitle":"Agent CLI xAI","badge":"AGENT","icon":"terminal"},
+    {"kind":"agent","value":"copilot","label":"Copilot","subtitle":"Agent CLI GitHub","badge":"AGENT","icon":"terminal"}
   ]'
 }
 
@@ -21,18 +22,15 @@ check_agent() {
     exit 1
   }
 
-  case "$agent" in
-  opencode | copilot | claude | codex | grok | agy) ;;
-  *)
+  if ! list_agents | jq -e --arg agent "$agent" 'any(.[]; .value == $agent)' >/dev/null; then
     printf 'Unknown agent: %s\n' "$agent" >&2
     exit 1
-    ;;
-  esac
+  fi
 
-  command -v kitty >/dev/null || {
+  if [[ "$agent" != zeditor ]] && ! command -v kitty >/dev/null; then
     printf 'Missing dependency: kitty\n' >&2
     exit 1
-  }
+  fi
 
   command -v "$agent" >/dev/null || {
     printf 'Agent not found: %s\n' "$agent" >&2

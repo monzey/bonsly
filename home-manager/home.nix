@@ -203,7 +203,8 @@ in
         jq -r '.selected // empty' <<<"$res"
       }
       pick_agent() {
-        pick "$(jq -nc '{
+        local spec
+        spec="$(openvide --list-agents | jq -c '{
           id: "openvide-agent",
           eyebrow: "OPENVIDE // AGENT",
           title_main: "Choisir un",
@@ -213,15 +214,12 @@ in
           unit_plural: "agents",
           cta_label: "Lancer",
           cta_busy: "Lancement…",
-          items: [
-            {id:"agy", title:"Antigravity (agy)", subtitle:"Agent CLI Google Antigravity", badge:"AGENT", group:"agents", icon:"terminal", meta:"agy"},
-            {id:"claude", title:"Claude Code", subtitle:"Agent CLI Anthropic", badge:"AGENT", group:"agents", icon:"terminal", meta:"claude"},
-            {id:"codex", title:"Codex", subtitle:"Agent CLI OpenAI", badge:"AGENT", group:"agents", icon:"terminal", meta:"codex"},
-            {id:"opencode", title:"OpenCode", subtitle:"Agent CLI OpenCode", badge:"AGENT", group:"agents", icon:"terminal", meta:"opencode"},
-            {id:"grok", title:"Grok", subtitle:"Agent CLI xAI", badge:"AGENT", group:"agents", icon:"terminal", meta:"grok"},
-            {id:"copilot", title:"Copilot", subtitle:"Agent CLI GitHub", badge:"AGENT", group:"agents", icon:"terminal", meta:"copilot"}
-          ]
+          items: map({
+            id: .value, title: .label, subtitle: .subtitle, badge: .badge,
+            group: "agents", icon: .icon, meta: .value
+          })
         }')"
+        pick "$spec"
       }
       case "''${1:-open}" in
         switch)

@@ -32,6 +32,10 @@ case "$1" in
     if [[ -n "${OPENVIDE_TEST_TOOL:-}" && -f "$OPENVIDE_TEST_DISPATCH.$OPENVIDE_TEST_TOOL" ]]; then
       export OPENVIDE_TEST_MAPPED=1
     fi
+    if [[ -f "$OPENVIDE_TEST_AGENT_MAPPED" && -n "${OPENVIDE_TEST_ZED_PID:-}" ]]; then
+      jq -n --argjson pid "$OPENVIDE_TEST_ZED_PID" '[{"class":"dev.zed.Zed","workspace":{"name":"other"},"address":"0xabc","pid":$pid}]'
+      exit 0
+    fi
     # Worktree sets of the base-selection test count as already running.
     worktrees=$(find "$HOME/wt-fixture.worktrees" -mindepth 1 -maxdepth 1 -printf '%f\n' 2>/dev/null | jq -Rn '[inputs]')
     jq -n --argjson mapped "$(if [[ -f "$OPENVIDE_TEST_AGENT_MAPPED" ]]; then echo true; else echo false; fi)" \
@@ -51,7 +55,7 @@ case "$1" in
       touch "$OPENVIDE_TEST_DISPATCH.$OPENVIDE_TEST_TOOL"
     fi
     printf '%s\n' "$2" >> "$OPENVIDE_TEST_DISPATCH"
-    if [[ "$2" == *'name:agent-fixture-code silent'* && "$2" == *'openvide-agent-agent-fixture'* ]]; then
+    if [[ "$2" == *'name:agent-fixture-code silent'* ]]; then
       command=${2#hl.dsp.exec_cmd(}
       command=${command%, \{ workspace =*}
       bash -c "$(jq -r . <<<"$command")"
@@ -80,7 +84,14 @@ touch -d '2024-06-01 00:00:00' "$HOME/newer-repo/.git"
 bash "$openvide/scripts/openvide.sh" --list-projects |
   jq -e '.[0].value == "__new_worktree__" and ([.[].value] | index("newer-repo") < index("older-repo"))' >/dev/null
 
-bash "$openvide/scripts/agent-menu.sh" --list | jq -e 'any(.[]; .value == "codex")' >/dev/null
+agents=$(bash "$openvide/scripts/openvide.sh" --list-agents)
+jq -e '.[0].value == "zeditor" and any(.[]; .value == "codex") and
+  all(.[]; .kind == "agent" and (.value and .label and .subtitle and .badge and .icon)) and
+  (length == (unique_by(.value) | length))' <<<"$agents" >/dev/null
+if bash "$openvide/scripts/agent-menu.sh" --check "$HOME/fixture" bash 2>/dev/null; then
+  echo "Accepted an unlisted command as an agent" >&2
+  exit 1
+fi
 bash "$openvide/scripts/openvide.sh" --list-sets | jq -e 'any(.[]; .value == "fixture")' >/dev/null
 bash "$openvide/scripts/openvide.sh" --list-workspaces |
   jq -e 'map(.label) == ["Recherche", "steam-42"]' >/dev/null
@@ -162,6 +173,21 @@ MOCK
 chmod +x "$temporary/bin/openvide-claude" "$temporary/bin/openvide-codex"
 export OPENVIDE_TEST_KITTY="$temporary/kitty-args"
 export OPENVIDE_TEST_HELPER="$temporary/helper"
+cp "$temporary/bin/bwrap" "$temporary/bin/zeditor"
+export XDG_DATA_HOME="$temporary/data"
+# The mock compositor reports the parent shell as a native Zed process.
+# Its command line contains the same per-set directory as the real GUI.
+bash -c '
+  export OPENVIDE_TEST_ZED_PID=$$
+  bash "$1" --open-project agent-fixture zeditor || exit 1
+  grep -F "address:0xabc" "$OPENVIDE_TEST_DISPATCH" | grep -F "name:agent-fixture-code" >/dev/null
+' _ "$openvide/scripts/openvide.sh" "$XDG_DATA_HOME/openvide/zed/agent-fixture"
+dispatch=$(< "$temporary/dispatch")
+[[ "$dispatch" == *'name:agent-fixture-code silent'* && "$dispatch" != *kitty* ]]
+[[ "$dispatch" == *'OPENVIDE_SET_AGENT=1 '*'--tmpfs '*'-- zeditor --foreground --new --wait --user-data-dir '*'/openvide/zed/agent-fixture '*"$HOME/agent-fixture"* ]]
+[[ -L "$XDG_DATA_HOME/openvide/zed/agent-fixture/config" ]]
+rm "$OPENVIDE_TEST_AGENT_MAPPED"
+: > "$temporary/dispatch"
 bash "$openvide/scripts/openvide.sh" --open-project agent-fixture claude
 dispatch=$(< "$temporary/dispatch")
 [[ "$dispatch" == *'name:agent-fixture-code silent'* && "$dispatch" != *'hl.dsp.focus'* && "$dispatch" != *neovide* && "$dispatch" != *lazygit* ]]

@@ -107,6 +107,10 @@ def main(action):
     clients = query("clients")
     agents = {c["pid"]: c["class"].removeprefix("openvide-agent-") for c in clients
               if c["class"].startswith("openvide-agent-")}
+    for client in clients:
+        project, _, suffix = client["workspace"]["name"].rpartition("-")
+        if client["class"] == "dev.zed.Zed" and suffix == "code":
+            agents[client["pid"]] = project
     if action == "route":
         route(int(sys.argv[2]), clients, agents)
         return

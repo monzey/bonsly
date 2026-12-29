@@ -80,7 +80,9 @@ Claude Code on muk.
 | Super+G | Toggle the set's Lazygit tool (`openvide --toggle-tool lazygit`) |
 | Super+X | Toggle the set's terminal (`openvide --toggle-tool terminal`) |
 
-Openvide starts a single agent terminal in the project's code workspace on any monitor layout;
+Openvide lists Zed first in the agent picker for projects and worktrees. It opens the
+checkout directly in Zed (`zeditor`), with the ACP agents described in [Agent tools](agent-tools.md#zed-external-agents).
+The other choices start in Kitty. Each set starts one agent in its code workspace.
 `greninja-openvide open` then switches focus to that set. Openvide implementation and invariants
 live in `openvide/AGENTS.md`.
 

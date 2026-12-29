@@ -8,7 +8,7 @@ Openvide is Bonsly's workspace/set manager for Hyprland and Greninja.
 
 | Task | Start here |
 |------|------------|
-| Select projects, branches, worktrees or agents in the picker | `ui/services/Projects.qml` |
+| Select projects, branches, worktrees or agents in the picker | `../home-manager/home.nix` (greninja-openvide) |
 | Change picker appearance | `ui/Wrapper.qml`, `Content.qml`, `ContentList.qml`, `items/` |
 | Create/reuse sets, place windows, toggle drawers | `scripts/openvide.sh` |
 | List/check/launch supported agents | `scripts/agent-menu.sh` |
@@ -52,6 +52,11 @@ stay in Bonsly's `home-manager/configs/hyprland/`. The shared agent workflow is
   Starting a set launches only the agent in the named code workspace with `silent`,
   without changing the focused workspace. Reopening a live set reuses the agent;
   `--switch-set` focuses it explicitly. If its agent was closed, it may be restarted.
+- Keep the ordered agent list in scripts/agent-menu.sh with Zed first.
+  The Home Manager picker maps the output of openvide --list-agents to Greninja items.
+  Launch zeditor directly inside the set sandbox with a per-set data directory.
+  Match its native dev.zed.Zed class within the code workspace. Native task
+  handoff remains specific to the Codex and Claude terminals.
 - Open Neovide on demand in the code workspace, reusing an existing editor.
   Lazygit and the terminal also start on demand. New sets use one normal workspace
   regardless of monitor count. On muk the explicit `--desk-tools` action also

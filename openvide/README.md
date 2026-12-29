@@ -3,6 +3,21 @@
 Project/worktree selection, Hyprland development sets, Git and terminal drawers,
 and native Codex/Claude task handoff live here. Read [AGENTS.md](AGENTS.md) before editing.
 
+## Agent picker
+
+Edit `scripts/agent-menu.sh` to change the order, labels and descriptions for both
+projects and worktrees. The Greninja picker consumes `openvide --list-agents`.
+The same list supplies the accepted command names for `--check`.
+
+## Zed
+
+Select Zed at the top of the agent picker or run `openvide --open-project <relative-path> zeditor`.
+Each set uses its own Zed data directory under `$XDG_DATA_HOME/openvide/zed/<set>`
+(default `~/.local/share/openvide/zed/<set>`) and shares the normal Zed settings.
+On startup, Openvide uses `--wait` to open the selected checkout without restoring
+other windows from the previous Zed session. Choose the ACP agent inside Zed.
+Reopening a live set reuses its window.
+
 ## Source layout
 
 - `ui/`: the QML picker and its project-selection service.
