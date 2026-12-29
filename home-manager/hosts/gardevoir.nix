@@ -86,12 +86,12 @@ in
       };
       agents.defaults = {
         model = {
-          primary = "openai/gpt-6-sol";
+          primary = "openai/gpt-6.2-sol";
           fallbacks = [ "ollama/qwen3:4b" ];
         };
         thinkingDefault = "high";
         models = {
-          "openai/gpt-6-sol".agentRuntime.id = "openclaw";
+          "openai/gpt-6.2-sol".agentRuntime.id = "openclaw";
           "ollama/qwen3:4b" = { };
         };
       };

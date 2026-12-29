@@ -150,7 +150,7 @@ symlink to the store, and `openclaw setup`, `openclaw config set`, and
 
 The gateway listens on `127.0.0.1:18789`. Its token is the regular file
 `~/.secrets/openclaw-gateway` (mode `0600`), referenced by the config and never
-stored in the repository. The default model is `openai/gpt-6-sol` with `high`
+stored in the repository. The default model is `openai/gpt-6.2-sol` with `high`
 reasoning via Sign in with ChatGPT. The fallback is `ollama/qwen3:4b` on the
 local Ollama server. Sign in on gardevoir
 with `openclaw models auth login --provider openai --method siwc` and allow
@@ -163,6 +163,9 @@ Workspace bootstrap files live in
 from the shared guidance and the gardevoir section rendered by `agentGuidance`,
 then appends `home-manager/configs/openclaw/AGENTS.md`. The Codex-specific RTK
 section stays in Codex. Start a new conversation after switching to load the updated guidance.
+Use `/context list` to see the injected `AGENTS.md`, `SOUL.md`, `IDENTITY.md`
+and `USER.md`. The workspace's `TOOLS.md` is available for on-demand reads and
+describes the Openvide and Zed workflow.
 The upstream unit does not install itself;
 the host file adds `WantedBy = [ "default.target" ]`.
 
