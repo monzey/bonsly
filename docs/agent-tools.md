@@ -136,3 +136,47 @@ On muk and gardevoir, NixOS inlines the packaged libvirt and systemd SSH proxy r
 appear as owned by `nobody` in agent user namespaces. The main system configuration still applies,
 including both proxies. After a NixOS switch, check `ssh -G git@github.com` and a read-only
 `git ls-remote` from an affected session.
+
+## OpenClaw
+
+gardevoir runs one OpenClaw gateway as the user service `openclaw-gateway.service`.
+`home-manager/hosts/gardevoir.nix` imports `nix-openclaw.homeManagerModules.openclaw`
+and sets `programs.openclaw.package` to `nix-openclaw.packages.<system>.openclaw-gateway`.
+The `default` package is the same batteries-included build and also pulls summarize, camsnap, gogcli, goplaces, and sonoscli.
+The module is not imported on muk. Nix mode is on: `~/.openclaw/openclaw.json` is a
+symlink to the store, and `openclaw setup`, `openclaw config set`, and
+`openclaw plugins install` refuse to edit it. Change `programs.openclaw` and run
+`update -h`.
+
+The gateway listens on `127.0.0.1:18789`. Its token is the regular file
+`~/.secrets/openclaw-gateway` (mode `0600`), referenced by the config and never
+stored in the repository. The default model is `openai/gpt-6-sol` with `high`
+reasoning via Sign in with ChatGPT. The fallback is `ollama/qwen3:4b` on the
+local Ollama server. Sign in on gardevoir
+with `openclaw models auth login --provider openai --method siwc` and allow
+usage from the ChatGPT plan in the browser. The credential is stored in
+OpenClaw's local state. Check the selected account and endpoint with `/status`
+in a new conversation and manage the OpenClaw limit in ChatGPT's Usage settings.
+
+Workspace bootstrap files live in
+`home-manager/configs/openclaw/`. Home Manager builds `~/.openclaw/workspace/AGENTS.md`
+from the shared guidance and the gardevoir section rendered by `agentGuidance`,
+then appends `home-manager/configs/openclaw/AGENTS.md`. The Codex-specific RTK
+section stays in Codex. Start a new conversation after switching to load the updated guidance.
+The upstream unit does not install itself;
+the host file adds `WantedBy = [ "default.target" ]`.
+
+Agent commands need the `io` cgroup controller. `nixos/hosts/gardevoir/default.nix`
+adds it to `user@.service` with `Delegate=cpu io memory pids`. The user manager
+does not restart on switch, so the controller appears at the next login.
+`update -s` is what keeps this Home Manager generation across boot, because
+`home-manager-monzey.service` reactivates the generation frozen in the NixOS
+build.
+
+```sh
+systemctl --user status openclaw-gateway.service
+journalctl --user -b -u openclaw-gateway.service
+ss -ltn 'sport = :18789'
+curl -fsS http://127.0.0.1:18789/health
+systemctl show user@1000.service -p DelegateControllers
+```

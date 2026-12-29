@@ -16,6 +16,8 @@
       url = "github:monzey/greninja";
       inputs.nixpkgs.follows = "nixos-unstable";
     };
+    # Pinned. The weekly lock update does not follow this input's nixpkgs.
+    nix-openclaw.url = "github:openclaw/nix-openclaw";
     # Private: CI replaces it with nixos/tests/meloetta-stub.
     meloetta.url = "github:monzey/meloetta?ref=refs/tags/v0.0.10";
     # Private: CI replaces it with nixos/tests/private-stub.

@@ -123,6 +123,13 @@ in
     settings.OOM.SwapUsedLimit = "85%";
   };
   systemd.slices."-".sliceConfig.ManagedOOMSwap = "kill";
+  # OpenClaw isolates agent commands in child cgroups. systemd's user
+  # manager delegates cpu, memory and pids; io has to be added here.
+  # X-RestartIfChanged stays false, so this applies at the next user-manager start.
+  systemd.services."user@" = {
+    overrideStrategy = "asDropin";
+    serviceConfig.Delegate = "cpu io memory pids";
+  };
   systemd.user.slices.app = {
     overrideStrategy = "asDropin";
     sliceConfig = {

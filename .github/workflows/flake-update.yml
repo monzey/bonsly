@@ -47,6 +47,7 @@ jobs:
               "bonsly-private",
               "gh-nixpkgs",
               "agentGuidance",
+              "nix-openclaw",
           ]
           snapshot = {}
           for key in keys:
@@ -121,7 +122,7 @@ jobs:
 
             Entrées laissées inchangées :
             - entrées privées `meloetta` (`git+ssh://git@github.com/monzey/meloetta.git`) et `bonsly-private`
-            - pins explicites `gh-nixpkgs` et `shell-nixpkgs`
+            - pins explicites `gh-nixpkgs`, `shell-nixpkgs` et `nix-openclaw`
             - entrées locales `shell` et `agentGuidance`
 
             Le workflow échoue avant d’ouvrir la PR si une de ces entrées change de révision, d’URL ou de chemin.

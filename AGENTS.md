@@ -67,6 +67,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit MCP servers | `home-manager/configs/mcphub/servers.json` |
 | Edit NixOS services | `nixos/configuration.nix` (systemd, networking, etc.) |
 | Edit the gardevoir Ollama server | `nixos/hosts/gardevoir/default.nix` (`services.ollama`, CUDA, loopback) |
+| Edit the gardevoir OpenClaw gateway | `home-manager/hosts/gardevoir.nix`, `home-manager/configs/openclaw/`, cgroup delegation in `nixos/hosts/gardevoir/default.nix`; see `docs/agent-tools.md` |
 | Edit the shared Cachix binary cache | `nixos/configuration.nix` (`extra-substituters`, `extra-trusted-public-keys`) and `.github/workflows/ci.yml` |
 | Edit Tailscale module | `nixos/modules/tailscale.nix` (imported by `nixos/configuration.nix` and `nixos/hosts/registeel/default.nix`) |
 | Edit Comin pull-deployment module | `nixos/modules/comin.nix` (`switch` on `registeel`, `boot` on `muk`/`gardevoir`) |
@@ -149,9 +150,9 @@ Identify the actual machine before selecting a host output; see the migration no
 - `.github/workflows/flake-update.yml` runs every Monday at 06:00 UTC and on `workflow_dispatch`.
   It updates only `nixpkgs`, `nixos-unstable`, `neovim-nightly-overlay`, `home-manager`, `mcp-hub`,
   `sops-nix` and `comin` in the root `flake.lock`.
-  It leaves `meloetta`, `bonsly-private`, the pin `gh-nixpkgs`, and the path input `agentGuidance`
-  unchanged, and it fails before opening a pull request if one of those nodes changes revision, URL
-  or path. The pull request targets `master` on branch `chore/flake-lock-update`. A repository secret `FLAKE_UPDATE_TOKEN` (fine-grained PAT or GitHub
+  It leaves `meloetta`, `bonsly-private`, the pin `gh-nixpkgs`, the path input `agentGuidance`,
+  and `nix-openclaw` unchanged, and it fails before opening a pull request if one of those nodes
+  changes revision, URL or path. The pull request targets `master` on branch `chore/flake-lock-update`. A repository secret `FLAKE_UPDATE_TOKEN` (fine-grained PAT or GitHub
   App token with contents and pull requests write) lets that pull request start `ci.yml`. With the
   default `GITHUB_TOKEN`, the repository setting “Allow GitHub Actions to create and approve pull
   requests” must be enabled, and GitHub still does not run workflows for the generated pull request;
@@ -183,6 +184,9 @@ Identify the actual machine before selecting a host output; see the migration no
   `--no-remote`) and use the same profile for desktop URL handlers.
 - Lazygit is shared by Home Manager and Openvide through `openvide/nix/lazygit.nix`.
   Update its version/source hash and check the Openvide patch; no flake input update is required.
+- The gardevoir OpenClaw gateway runs in Nix mode. `openclaw.json` is a symlink to the store.
+  Change `programs.openclaw` and switch Home Manager. Do not run `openclaw setup`, `openclaw config set`,
+  or `openclaw plugins install`. The gateway token stays in `~/.secrets/openclaw-gateway`.
 
 ## Generated and unrelated files
 

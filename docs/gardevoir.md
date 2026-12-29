@@ -60,7 +60,9 @@ gardevoir runs an Ollama server from the upstream CUDA archive pinned in
 `nixos/packages/ollama-bin.nix`, started by `nixos/hosts/gardevoir/default.nix`.
 It listens on `127.0.0.1:11434` and reads
 models from `/home/monzey/.ollama/models`. The unit runs as `monzey` so that
-directory stays usable. No model is downloaded or loaded at boot. After a
+directory stays usable. No model is downloaded or loaded at boot. The OpenClaw
+gateway on this host uses `qwen3:4b` as a local fallback for ChatGPT.
+See [OpenClaw](agent-tools.md#openclaw). After a
 request, Ollama keeps the model resident for five minutes, then unloads it.
 
 After `update -s`, stop any manually started `ollama serve` before checking the
