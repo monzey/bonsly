@@ -17,6 +17,23 @@
     "x-scheme-handler/slack" = [ "slack.desktop" ];
   };
 
+  xdg.configFile."pipewire/client.conf.d/90-zed-alsa.conf".text = ''
+    alsa.rules = [
+      {
+        matches = [
+          { application.process.binary = ".zed-editor-wrapped" }
+        ]
+        actions = {
+          update-props = {
+            # 2048 frames per period and two periods for stereo Float32.
+            alsa.period-bytes = 16384
+            alsa.buffer-bytes = 32768
+          }
+        }
+      }
+    ]
+  '';
+
   systemd.user.services.meloetta-dashboard = {
     Unit.Description = "SSH tunnel to the Meloetta dashboard on registeel";
     Install.WantedBy = [ "default.target" ];

@@ -94,6 +94,14 @@ selected by the host overlay. It maps the existing `org.gnome.desktop.interface/
 preference (Home Manager host profile) to 0/1 and emits live changes; remove the patch when upstream
 provides this mapping.
 
+## Zed notification audio
+
+The Home Manager host profile installs `pipewire/client.conf.d/90-zed-alsa.conf`.
+It increases the ALSA buffer for the packaged Zed process so the agent completion
+sound plays cleanly through the Scarlett 2i2 in Pro Audio mode. The rule is read
+when Zed next opens its ALSA stream. To verify it, let an agent finish with Zed
+in the background and check the Zed playback stream in `pw-top`.
+
 ## GC101 controller
 
 gardevoir remaps the GC101 Controller 1.03 (`20bc:5656`, revision `0111`) HID button usages to
