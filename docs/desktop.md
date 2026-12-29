@@ -111,6 +111,11 @@ Firefox stable uses `unstablePkgs.firefox` in `home-manager/home.nix`; update th
 Fontconfig is enabled in `home-manager/home.nix`; its `refreshFontCache` activation rebuilds user
 font caches after package installation and config linking on every Home Manager switch.
 
+## Editors
+
+Home Manager installs Zed (`zeditor`) alongside VS Code and Neovim on both
+`muk` and `gardevoir` through the shared package list in `home-manager/home.nix`.
+
 ## Shared Lazygit package
 
 Lazygit is defined once in `openvide/nix/lazygit.nix` and shared between Home Manager and Openvide.

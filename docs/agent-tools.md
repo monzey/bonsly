@@ -3,6 +3,15 @@
 Paths below are relative to the Bonsly root. Edit the declared modules and source configuration;
 generated files and mutable upstream installations have different ownership.
 
+## Zed external agents
+
+On `muk` and `gardevoir`, `programs.zed-editor` in `home-manager/home.nix` merges
+Codex, Claude, Antigravity and Grok Build into `agent_servers` on each Home Manager
+activation. Zed downloads the adapters from the [ACP registry](https://zed.dev/docs/ai/external-agents)
+on demand. Choose an agent in the Agent Panel and sign in when prompted.
+Other settings and additional agents remain editable in `~/.config/zed/settings.json`.
+The merge rewrites JSONC as JSON, removing comments and trailing commas.
+
 ## Shared instructions
 
 `nixos/modules/agents/AGENTS.md` is the only global guidance file. It names `muk`,

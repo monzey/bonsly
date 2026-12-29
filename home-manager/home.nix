@@ -50,6 +50,18 @@ in
   programs.copilot-cli.version = "1.0.63";
   programs.opencode.version = "2.2.5";
 
+  programs.zed-editor = {
+    enable = true;
+    package = unstablePkgs.zed-editor;
+    mutableUserSettings = true;
+    userSettings.agent_servers = lib.genAttrs [
+      "codex-acp"
+      "claude-acp"
+      "antigravity-acp"
+      "grok-build"
+    ] (_: { type = "registry"; });
+  };
+
   fonts.fontconfig.enable = true;
 
   xdg.desktopEntries.firefox-default = {
