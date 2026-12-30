@@ -16,8 +16,12 @@ local menu = "greninja launcher"
 -------------------
 
 hl.on("hyprland.start", function()
-	hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-	hl.exec_cmd("systemctl --user restart xdg-desktop-portal-hyprland.service xdg-desktop-portal.service")
+	local startPortals = "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP"
+		.. " && systemctl --user restart xdg-desktop-portal-hyprland.service xdg-desktop-portal.service"
+	if portalStartupService then
+		startPortals = startPortals .. " && systemctl --user start " .. portalStartupService
+	end
+	hl.exec_cmd(startPortals)
 	hl.exec_cmd("systemctl --user restart greninja-wallpaper.service greninja.service")
 	hl.exec_cmd("hyprctl setcursor Bibata 24")
 	hl.exec_cmd("watch-dev-sets")

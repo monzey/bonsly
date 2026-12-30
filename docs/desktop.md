@@ -11,18 +11,20 @@ files remain symlinked.
 
 Hyprland disables animations for all layers whose namespace starts with `greninja` so Greninja controls panel transitions.
 
-On each Hyprland start, after exporting `WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP` to the
-systemd user session, the shared config restarts `xdg-desktop-portal-hyprland` and
-`xdg-desktop-portal`. A compositor restart otherwise leaves the previous portal connected
-to the old session, and the screen share picker stops opening. This does not restart a
-portal that hangs during a session that never restarts Hyprland.
+On each Hyprland start, the shared config exports `WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP`
+to the systemd user session, then waits for `xdg-desktop-portal-hyprland` and
+`xdg-desktop-portal` to restart. This reconnects the screen share picker after a compositor
+restart. On gardevoir, the same startup command starts `app-vesktop.service` once both
+portals are ready, so Vesktop can open the picker on its first share attempt.
+Home Manager declares the user service in `home-manager/hosts/gardevoir.nix`.
+After `update -h`, start a fresh desktop session and try sharing a window in Vesktop.
 
 ## Applications and workspaces
 
-Host-specific autostart also lives in those Hyprland host files: `gardevoir` starts Vesktop on
-workspace 3 (`vesktop`, Super+Ctrl+N), Steam on workspace 4 (`ia`, Super+Ctrl+P) and ChatGPT Desktop
-on workspace 9 (`conf`, Super+Ctrl+S). Super+Ctrl+I opens Codex from `$HOME` on gardevoir.
-The shared profile reads host overrides from `hostBindings`.
+On gardevoir, Hyprland places Vesktop on workspace 3 (`vesktop`, Super+Ctrl+N).
+The host layout starts Steam on workspace 4 (`ia`, Super+Ctrl+P) and ChatGPT Desktop on
+workspace 9 (`conf`, Super+Ctrl+S). Super+Ctrl+I opens Codex from `$HOME` on gardevoir.
+The shared profile reads shortcut overrides from `hostBindings`.
 
 ### muk desk
 

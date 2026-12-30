@@ -20,6 +20,19 @@
     "x-scheme-handler/slack" = [ "slack.desktop" ];
   };
 
+  systemd.user.services.app-vesktop = {
+    Unit = {
+      Description = "Vesktop";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "exec";
+      ExecStart = lib.getExe pkgs.vesktop;
+      Slice = "app.slice";
+    };
+  };
+
   xdg.configFile."pipewire/client.conf.d/90-zed-alsa.conf".text = ''
     alsa.rules = [
       {

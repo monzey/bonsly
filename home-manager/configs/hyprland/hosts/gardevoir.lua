@@ -1,4 +1,6 @@
 -- Home layout: DP-2 on the left, DP-1 on the right.
+local portalStartupService = "app-vesktop.service"
+
 local hostBindings = {
 	agent = 'kitty --directory "$HOME" --hold codex',
 }
@@ -53,7 +55,6 @@ hl.on("window.open", function(window)
 end)
 
 hl.on("hyprland.start", function()
-	hl.exec_cmd("[workspace 3 silent] vesktop")
 	hl.exec_cmd("[workspace 4 silent] steam")
 	hl.exec_cmd("[workspace 9 silent] chatgpt")
 end)
