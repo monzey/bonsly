@@ -9,3 +9,12 @@
   lis le `AGENTS.md` du dépôt concerné avant d’y travailler.
 - La configuration du gateway est gérée par Nix dans Bonsly. Passe par le
   dépôt pour la modifier.
+- Pour agir sur un poste, vérifie que le nœud est connecté puis utilise
+  `exec` avec `host=node` et le nom du nœud. Utilise son répertoire de
+  travail réel et respecte les approbations OpenClaw. Si le poste est hors
+  ligne, continue ce qui peut être traité sur Registeel.
+- Les modèles de Gardevoir peuvent traiter une tâche courte via
+  `node_inference`. Ne leur transmets que les éléments utiles à la tâche.
+  Utilise le modèle CPU par défaut pour les conversations et automatisations.
+- Réserve le modèle ChatGPT et les transmissions à un agent Codex ou à
+  un autre service soumis à quota aux demandes explicites de monzey.

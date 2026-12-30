@@ -67,7 +67,7 @@ docs/                 Host, desktop, agent integration and migration notes
 | Edit MCP servers | `home-manager/configs/mcphub/servers.json` |
 | Edit NixOS services | `nixos/configuration.nix` (systemd, networking, etc.) |
 | Edit the gardevoir Ollama server | `nixos/hosts/gardevoir/default.nix` (`services.ollama`, CUDA, loopback) |
-| Edit the gardevoir OpenClaw gateway | `home-manager/hosts/gardevoir.nix`, `home-manager/configs/openclaw/`, cgroup delegation in `nixos/hosts/gardevoir/default.nix`; see `docs/agent-tools.md` |
+| Edit OpenClaw | Gateway and CPU Ollama in `nixos/hosts/registeel/openclaw.nix`, desktop nodes in `home-manager/modules/openclaw-node.nix`, workspace in `home-manager/configs/openclaw/`; see `docs/agent-tools.md` |
 | Edit the shared Cachix binary cache | `nixos/configuration.nix` (`extra-substituters`, `extra-trusted-public-keys`) and `.github/workflows/ci.yml` |
 | Edit Tailscale module | `nixos/modules/tailscale.nix` (imported by `nixos/configuration.nix` and `nixos/hosts/registeel/default.nix`) |
 | Edit Comin pull-deployment module | `nixos/modules/comin.nix` (`switch` on `registeel`, `boot` on `muk`/`gardevoir`) |
@@ -184,9 +184,9 @@ Identify the actual machine before selecting a host output; see the migration no
   `--no-remote`) and use the same profile for desktop URL handlers.
 - Lazygit is shared by Home Manager and Openvide through `openvide/nix/lazygit.nix`.
   Update its version/source hash and check the Openvide patch; no flake input update is required.
-- The gardevoir OpenClaw gateway runs in Nix mode. `openclaw.json` is a symlink to the store.
-  Change `programs.openclaw` and switch Home Manager. Do not run `openclaw setup`, `openclaw config set`,
-  or `openclaw plugins install`. The gateway token stays in `~/.secrets/openclaw-gateway`.
+- The Registeel OpenClaw gateway runs in Nix mode. Edit its NixOS module for settings and
+  plugins. The token stays in `/var/lib/openclaw/gateway-token`. Keep the Gardevoir state
+  and old Home Manager generation until migration is verified. See `docs/agent-tools.md`.
 
 ## Generated and unrelated files
 

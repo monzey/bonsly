@@ -238,6 +238,14 @@ Mise en service :
    Dans les nœuds *Execute Command*, utiliser `grok --sandbox disabled -p ...`
    (le service systemd `n8n` active `RestrictNamespaces=yes`).
 
+## OpenClaw et Ollama
+
+Registeel héberge le gateway OpenClaw et l’inférence CPU. Le port HTTPS
+`8444` de Tailscale Serve dessert le Control UI et le WebSocket. Ollama
+écoute sur la boucle locale et utilise son propre cgroup pour laisser
+des ressources à Meloetta. La configuration, la migration depuis
+Gardevoir et le rollback sont décrits dans [la documentation OpenClaw](agent-tools.md#openclaw).
+
 ## Recette
 
 - Depuis `gardevoir` et `muk` via Tailscale, vérifier l’empreinte attendue, la connexion

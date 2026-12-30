@@ -2,4 +2,5 @@
 
 - Nom : monzey
 - Langue : français
-- Poste : gardevoir, NixOS, Hyprland
+- Poste personnel : Gardevoir, NixOS, Hyprland
+- Poste de développement : Muk, NixOS, Hyprland

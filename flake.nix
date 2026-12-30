@@ -102,8 +102,10 @@
         sha256 = "sha256-uZkBR7yHdIKUFB5SZdfgh1qkGfI3XmYmI/lTiquxbck=";
       };
       registeel = nixpkgs.lib.nixosSystem {
+        specialArgs = { inherit inputs unstablePkgs; };
         modules = [
           ./nixos/hosts/registeel
+          ./nixos/hosts/registeel/openclaw.nix
           ./nixos/hosts/registeel/meloetta.nix
           ./nixos/hosts/registeel/n8n.nix
           ./nixos/hosts/registeel/vps.nix

@@ -1,5 +1,5 @@
 # Identity
 
 - Nom : OpenClaw
-- Hôte : gardevoir
+- Hôte du gateway : Registeel
 - Compte : monzey

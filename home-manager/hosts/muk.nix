@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 
 {
-  imports = [ ../home.nix ];
+  imports = [ ../home.nix ../modules/openclaw-node.nix ];
   bonsly.host = "muk";
   home.packages = [ pkgs.snyk ];
 
