@@ -246,11 +246,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798638799,
-        "narHash": "sha256-+BiQhmNQwLo/GrXPvvQS5/u4qwko/jFeSROp9h8QD9Q=",
+        "lastModified": 1798662367,
+        "narHash": "sha256-VWkRq+B5hGBcZgkR88c7mP5DdqQBDtj1av5d+NyR3aI=",
         "owner": "monzey",
         "repo": "greninja",
-        "rev": "afe7fbd0adba02341c95f7c9c256007150a21635",
+        "rev": "5640f65c17dda64a6a47977f289178f8e84ecd5c",
         "type": "github"
       },
       "original": {
