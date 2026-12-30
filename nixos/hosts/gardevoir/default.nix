@@ -97,7 +97,7 @@ in
   fileSystems."/mnt/games" = {
     device = "/dev/disk/by-uuid/5899a5a9-1797-4c9e-9d05-510fd1304d8e";
     fsType = "ext4";
-    options = [ "nofail" "x-systemd.automount" "x-systemd.device-timeout=10s" ];
+    options = [ "nofail" "x-systemd.device-timeout=10s" ];
   };
   fileSystems."/mnt/media" = {
     device = "/dev/disk/by-uuid/c8bdcdde-7711-40e3-a15b-fc3c0845d9d0";
@@ -107,7 +107,7 @@ in
   fileSystems."/mnt/misc" = {
     device = "/dev/disk/by-uuid/e9a0b8a1-6c37-410a-b72f-5fbab60a1d43";
     fsType = "ext4";
-    options = [ "nofail" "x-systemd.automount" "x-systemd.device-timeout=10s" ];
+    options = [ "nofail" "x-systemd.device-timeout=10s" ];
   };
 
   # Prefer compressed swap, with additional space on the NVMe for large games.

@@ -36,8 +36,10 @@ appearance must be checked after reboot.
 
 gardevoir mounts its ext4 data partitions by filesystem UUID at `/mnt/games` (Crucial BX500),
 `/mnt/media` (Toshiba MQ04UBF100) and `/mnt/misc` (Samsung 860 EVO), declared in
-`nixos/hosts/gardevoir/default.nix`. They use systemd automount and tolerate absent drives; ext4
-ownership is stored on disk, not set through mount options.
+`nixos/hosts/gardevoir/default.nix`. The internal SSDs (`/mnt/games`, `/mnt/misc`) mount at boot
+with `nofail`; the external USB HDD (`/mnt/media`) keeps `x-systemd.automount` so it stays spun
+down until accessed. All three tolerate absent drives; ext4 ownership is stored on disk, not set
+through mount options.
 
 ## Memory pressure
 
